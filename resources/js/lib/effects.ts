@@ -45,7 +45,7 @@ export function shortcuts(add: () => void) {
     const listener = (e: KeyboardEvent) => {
         keys = [...keys, e.key].slice(-10);
         if (keys.join(' ') === konami) rain(['🪙', '💰'], 60);
-        const typing = (e.target as Element).closest('input, select, textarea, dialog');
+        const typing = (e.target as Element).closest('input, select, textarea, [role=dialog], [role=alertdialog]');
         if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === 'n') {
             e.preventDefault();

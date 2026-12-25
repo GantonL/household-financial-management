@@ -8,6 +8,8 @@
         "strict": true,
         "noEmit": true,
         "skipLibCheck": true,
+        "baseUrl": ".",
+        "paths": { "$lib": ["./resources/js/lib"], "$lib/*": ["./resources/js/lib/*"], "$components": ["./resources/js/components"], "$components/*": ["./resources/js/components/*"] },
         "verbatimModuleSyntax": true,
         "isolatedModules": true
     },

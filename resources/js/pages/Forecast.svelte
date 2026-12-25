@@ -35,7 +35,7 @@
         <Card title={t('forecast.range')}>
             <p class="flex flex-wrap gap-2 text-lg">
                 <Amount money={data.low} />
-                <span class="text-muted">–</span>
+                <span class="text-muted-foreground">–</span>
                 <Amount money={data.high} />
             </p>
         </Card>
@@ -43,7 +43,7 @@
     <Card title={t('forecast.lines')}>
         <Toolbar filters={data.filters} />
         <DataTable table={data.table} />
-        <p class="mt-3 text-xs text-muted">{t('forecast.note')}</p>
+        <p class="mt-3 text-xs text-muted-foreground">{t('forecast.note')}</p>
     </Card>
     {#if data.past?.length}
         <Card title={t('forecast.past')}>

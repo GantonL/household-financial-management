@@ -1,7 +1,14 @@
 <script lang="ts">
-    import { dialogs } from '../lib/dialogs.svelte';
-    import { t } from '../lib/i18n';
-    import Modal from './Modal.svelte';
+    import * as AlertDialog from '$components/ui/alert-dialog';
+    import { dialogs, type Question } from '$lib/dialogs.svelte';
+    import { t } from '$lib/i18n';
+
+    // Kept after closing, so the text stays during the exit animation.
+    let question = $state<Question | null>(null);
+
+    $effect(() => {
+        if (dialogs.question) question = dialogs.question;
+    });
 
     const close = () => (dialogs.question = null);
 
@@ -11,13 +18,17 @@
     }
 </script>
 
-<Modal id="confirm" open={dialogs.question !== null} title={t('confirm.title')} onclose={close}>
-    <p class="text-muted">{dialogs.question?.text}</p>
-    <div class="mt-6 flex justify-end gap-2">
-        <!-- svelte-ignore a11y_autofocus -->
-        <button type="button" class="btn btn-ghost" autofocus onclick={close}>{t('form.cancel')}</button>
-        <button type="button" class={['btn', dialogs.question?.danger ? 'btn-danger' : 'btn-primary']} onclick={accept}>
-            {t(dialogs.question?.danger ? 'action.delete' : 'action.confirm')}
-        </button>
-    </div>
-</Modal>
+<AlertDialog.Root open={dialogs.question !== null} onOpenChange={(open) => open || close()}>
+    <AlertDialog.Content id="confirm">
+        <AlertDialog.Header>
+            <AlertDialog.Title>{t('confirm.title')}</AlertDialog.Title>
+            <AlertDialog.Description>{question?.text}</AlertDialog.Description>
+        </AlertDialog.Header>
+        <AlertDialog.Footer class="flex-row justify-end">
+            <AlertDialog.Cancel variant="ghost">{t('form.cancel')}</AlertDialog.Cancel>
+            <AlertDialog.Action variant={question?.danger ? 'destructive' : 'default'} onclick={accept}>
+                {t(question?.danger ? 'action.delete' : 'action.confirm')}
+            </AlertDialog.Action>
+        </AlertDialog.Footer>
+    </AlertDialog.Content>
+</AlertDialog.Root>

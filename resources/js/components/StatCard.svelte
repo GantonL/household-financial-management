@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import * as Card from '$components/ui/card';
     import { reducedMotion } from '../lib/effects';
     import type { Money } from '../lib/types';
     import { inPlace } from '../lib/visit';
@@ -22,10 +23,14 @@
     });
 </script>
 
-<a {href} class={['card block', href && 'transition hover:-translate-y-0.5 hover:border-primary-strong']} {@attach inPlace}>
-    <span class="flex items-center gap-2 text-sm text-muted">
-        <span aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-primary-soft text-primary-ink">{icon}</span>
-        {label}
-    </span>
-    <span class="mt-1 block text-3xl font-bold"><bdi dir="ltr" class="tabular-nums">{counting ?? money.text}</bdi></span>
+<a {href} class="group/stat block" {@attach inPlace}>
+    <Card.Root class={['h-full [--card-spacing:--spacing(5)]', href && 'transition group-hover/stat:-translate-y-0.5 group-hover/stat:ring-primary-strong']}>
+        <Card.Content>
+            <span class="flex items-center gap-2 text-muted-foreground">
+                <span aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-accent text-accent-foreground">{icon}</span>
+                {label}
+            </span>
+            <span class="mt-1 block text-3xl font-bold"><bdi dir="ltr" class="tabular-nums">{counting ?? money.text}</bdi></span>
+        </Card.Content>
+    </Card.Root>
 </a>

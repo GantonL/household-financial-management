@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Button } from '$components/ui/button';
     import Card from '../components/Card.svelte';
     import DataTable from '../components/DataTable.svelte';
     import Layout from '../components/Layout.svelte';
@@ -26,11 +27,13 @@
     {#if data.tabs?.length}
         <nav class="flex flex-wrap justify-center gap-1 text-sm">
             {#each data.tabs as tab (tab.href)}
-                <a
+                <Button
                     href={tab.href}
+                    variant="ghost"
+                    size="sm"
                     aria-current={tab.active ? 'page' : undefined}
-                    class="rounded-full px-3 py-1.5 text-muted hover:bg-primary-soft aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary"
-                    {@attach inPlace}>{tab.label}</a
+                    class="aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                    {@attach inPlace}>{tab.label}</Button
                 >
             {/each}
         </nav>
@@ -40,7 +43,7 @@
             <PreferencesForm {...data.preferences} />
         {:else}
             <div class="mb-3 flex justify-end">
-                <button type="button" class="btn btn-primary" onclick={() => openForm(data.add)}>+ {t('action.add')}</button>
+                <Button onclick={() => openForm(data.add)}>+ {t('action.add')}</Button>
             </div>
             {#key data.add}
                 <Toolbar filters={data.filters} />

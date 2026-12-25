@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { Input } from '$components/ui/input';
+    import * as NativeSelect from '$components/ui/native-select';
     import type { Filter } from '../lib/types';
     import { setQuery } from '../lib/visit';
 
@@ -11,25 +13,25 @@
     }
 </script>
 
-<div class="mb-3 flex flex-wrap gap-2 text-sm">
+<div class="mb-3 flex flex-wrap gap-2">
     {#each filters as filter (filter.name)}
         {#if filter.options}
-            <select
+            <NativeSelect.Root
                 id="filter-{filter.name}"
                 aria-label={filter.label}
-                class="input !w-auto cursor-pointer"
+                class="cursor-pointer"
                 value={filter.value}
                 onchange={(e) => setQuery({ [filter.name]: e.currentTarget.value })}
             >
                 {#each filter.options as option (option.value)}
-                    <option value={option.value}>{option.label}</option>
+                    <NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
                 {/each}
-            </select>
+            </NativeSelect.Root>
         {:else}
-            <input
+            <Input
                 id="search"
                 type="search"
-                class="input min-w-40 flex-1"
+                class="min-w-40 flex-1"
                 value={filter.value}
                 placeholder={filter.label}
                 aria-label={filter.label}

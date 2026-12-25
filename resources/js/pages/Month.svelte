@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { Badge } from '$components/ui/badge';
+    import { Button } from '$components/ui/button';
+    import { Input } from '$components/ui/input';
     import Amount from '../components/Amount.svelte';
     import Card from '../components/Card.svelte';
     import Charts from '../components/Charts.svelte';
@@ -51,19 +54,19 @@
 <Layout title={data.title}>
     <Switcher prev={data.prev} label={data.title} next={data.next} />
     <div class="flex justify-center gap-2 text-sm">
-        <input
+        <Input
             type="month"
-            class="input !w-auto"
+            class="w-auto"
             aria-label={t('field.month')}
             value={data.month}
             onchange={(e) => e.currentTarget.value && visit(`/?month=${e.currentTarget.value}`)}
         />
-        {#if !data.current}<a class="btn btn-ghost" href={data.today} {@attach inPlace}>{t('nav.today')}</a>{/if}
+        {#if !data.current}<Button variant="ghost" href={data.today} {@attach inPlace}>{t('nav.today')}</Button>{/if}
     </div>
     {#if data.setup}
         <a
             href="/settings?tab=members"
-            class="block rounded-3xl bg-primary-soft px-5 py-4 text-center font-semibold text-primary-ink"
+            class="block rounded-3xl bg-accent px-5 py-4 text-center font-semibold text-accent-foreground"
             {@attach inPlace}>{t('setup.start')}</a
         >
     {/if}
@@ -80,24 +83,24 @@
                     <ul>
                         {#each data.bills as bill (bill.href)}
                             <li>
-                                <button
-                                    type="button"
-                                    class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-start hover:bg-primary-soft"
+                                <Button
+                                    variant="ghost"
+                                    class="h-auto w-full justify-between gap-3 rounded-xl px-2 py-2 text-start font-normal text-foreground active:scale-100"
                                     onclick={() => openForm(bill.href)}
                                 >
                                     <span>
                                         <span class="block">{bill.name}</span>
-                                        <bdi dir="ltr" class="text-xs text-muted">{bill.date}</bdi>
+                                        <bdi dir="ltr" class="text-xs text-muted-foreground">{bill.date}</bdi>
                                     </span>
                                     {#if bill.missing}
-                                        <span class="badge bg-warn-soft text-warn">{t('cards.missing')}</span>
+                                        <Badge variant="warn">{t('cards.missing')}</Badge>
                                     {:else}
                                         <span class="flex items-center gap-2">
-                                            {#if bill.expected}<span class="badge bg-primary-soft text-primary-ink">{t('badge.expected')}</span>{/if}
+                                            {#if bill.expected}<Badge variant="soft">{t('badge.expected')}</Badge>{/if}
                                             <Amount money={bill.amount} />
                                         </span>
                                     {/if}
-                                </button>
+                                </Button>
                             </li>
                         {/each}
                     </ul>
@@ -112,7 +115,7 @@
                     <ul>
                         {#each data.accounts as account, i (i)}
                             <li>
-                                <a href="/settings?tab=accounts" class="flex justify-between rounded-xl px-2 py-2 hover:bg-primary-soft" {@attach inPlace}>
+                                <a href="/settings?tab=accounts" class="flex justify-between rounded-xl px-2 py-2 hover:bg-accent" {@attach inPlace}>
                                     <span>{account.name}</span>
                                     <bdi dir="ltr" class="tabular-nums">{account.balance.text}</bdi>
                                 </a>

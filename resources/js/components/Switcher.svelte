@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Button } from '$components/ui/button';
     import { slide } from '../lib/effects';
     import { t } from '../lib/i18n';
     import { inPlace } from '../lib/visit';
@@ -12,8 +13,9 @@
 </script>
 
 {#snippet arrow(item: { dir: string; href: string; glyph: string })}
-    <a
-        class="btn btn-ghost"
+    <Button
+        variant="ghost"
+        size="icon"
         href={item.href}
         data-slide={item.dir}
         aria-label={t(`nav.${item.dir}`)}
@@ -21,7 +23,7 @@
         {@attach inPlace}
     >
         <span aria-hidden="true" class="inline-block text-xl rtl:-scale-x-100">{item.glyph}</span>
-    </a>
+    </Button>
 {/snippet}
 
 <div class="flex items-center justify-center gap-4">

@@ -1,22 +1,41 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
 @source "../js";
 
 :root { color-scheme: light dark; }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="auto"], [data-theme="auto"] *) { @slot; }
+  }
+}
+
+/* shadcn's token names, in the app's pastel green. */
 @theme static {
   --font-sans: "Rubik Variable", system-ui, sans-serif;
-  --color-bg: light-dark(#f5faf7, #111a16);
-  --color-surface: light-dark(#ffffff, #19241f);
-  --color-ink: light-dark(#1f2d26, #e6f0ea);
-  --color-muted: light-dark(#5b6b63, #9db0a6);
-  --color-line: light-dark(#e2ede7, #2a3a32);
+  --color-background: light-dark(#f5faf7, #111a16);
+  --color-foreground: light-dark(#1f2d26, #e6f0ea);
+  --color-card: light-dark(#ffffff, #19241f);
+  --color-card-foreground: var(--color-foreground);
+  --color-popover: var(--color-card);
+  --color-popover-foreground: var(--color-foreground);
   --color-primary: light-dark(#b5e8cc, #8fd9b0);
-  --color-primary-soft: light-dark(#e3f6ec, #213a2d);
+  --color-primary-foreground: #0f3d28;
   --color-primary-strong: light-dark(#2f8f63, #7fd1a3);
-  --color-primary-ink: light-dark(#14573a, #b5e8cc);
-  --color-on-primary: #0f3d28;
+  --color-secondary: light-dark(#e3f6ec, #213a2d);
+  --color-secondary-foreground: light-dark(#14573a, #b5e8cc);
+  --color-accent: var(--color-secondary);
+  --color-accent-foreground: var(--color-secondary-foreground);
+  --color-muted: var(--color-secondary);
+  --color-muted-foreground: light-dark(#5b6b63, #9db0a6);
+  --color-destructive: var(--color-expense);
+  --color-border: light-dark(#e2ede7, #2a3a32);
+  --color-input: var(--color-border);
+  --color-ring: var(--color-primary-strong);
   --color-income: light-dark(#1b7349, #7fd1a3);
   --color-expense: light-dark(#b23a48, #ff9ea8);
   --color-chart-expense: light-dark(#f09aa5, #c9717d);
@@ -26,27 +45,16 @@
   @keyframes breathe { 50% { transform: scale(1.05); } }
 }
 
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; }
+}
+
 body { overflow-x: clip; }
 html { overflow-x: clip; }
 
 @layer components {
-  .card { @apply rounded-3xl border border-line bg-surface p-5 shadow-xs; }
-  .btn { @apply cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition duration-150 active:scale-95; }
-  .btn-primary { @apply bg-primary text-on-primary hover:brightness-95; }
-  .btn-ghost { @apply text-muted hover:bg-primary-soft hover:text-primary-ink; }
-  .btn-danger { @apply bg-expense text-surface hover:brightness-110; }
-  .btn[data-fab] { @apply fixed bottom-6 end-6 z-40 size-14 p-0 text-3xl font-normal shadow-lg; }
-  .input { @apply w-full rounded-xl border border-line bg-bg px-3 py-2 text-base text-ink focus:border-primary-strong; }
-  .badge { @apply rounded-full px-2.5 py-0.5 text-xs font-medium; }
-
-  .modal {
-    @apply m-auto w-[min(26rem,calc(100%-2rem))] rounded-3xl bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/40;
-  }
-  .modal { max-height: calc(100% - 2rem); overflow-y: auto; }
-  .modal[open] { animation: spring 240ms cubic-bezier(.3, 1.5, .5, 1); }
-
   .entry { animation: enter 240ms ease-out; }
-  .toast { animation: enter 200ms ease-out; }
   [data-month].slide { --from: 1.5rem; animation: slide 220ms ease-out; }
   [data-month].slide-prev { --from: -1.5rem; }
   :dir(rtl) [data-month].slide-next { --from: -1.5rem; }
@@ -68,7 +76,4 @@ html { overflow-x: clip; }
   *, ::backdrop { animation: none !important; transition: none !important; }
 }
 
-@layer components {
-  .toasts { @apply fixed inset-x-0 top-auto bottom-6 m-0 w-full flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0; }
-  .toasts:popover-open { display: flex; }
-}
+[data-sonner-toaster] { font-family: var(--font-sans) !important; }

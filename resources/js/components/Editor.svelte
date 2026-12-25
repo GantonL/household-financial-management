@@ -1,15 +1,23 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import { Button } from '$components/ui/button';
+    import * as Dialog from '$components/ui/dialog';
+    import * as Field from '$components/ui/field';
+    import * as Tabs from '$components/ui/tabs';
     import { ask, dialogs, openForm } from '../lib/dialogs.svelte';
     import { t } from '../lib/i18n';
-    import { toast } from '../lib/toasts.svelte';
+    import { toast } from '../lib/toasts';
     import type { Form } from '../lib/types';
-    import Field from './Field.svelte';
-    import Modal from './Modal.svelte';
+    import FormField from './FormField.svelte';
 
-    const form = $derived(dialogs.form);
+    // Kept after closing, so the content stays during the exit animation.
+    let form = $state<Form | null>(null);
     let values = $state<Record<string, string>>({});
     let busy = $state(false);
+
+    $effect(() => {
+        if (dialogs.form) form = dialogs.form;
+    });
 
     $effect(() => {
         if (form) values = Object.fromEntries(form.fields.map((f) => [f.name, f.value]));
@@ -45,39 +53,46 @@
     }
 </script>
 
-<Modal id="editor" open={form !== null} title={form?.title ?? ''} onclose={close}>
-    {#if form}
-        {#if form.tabs?.length}
-            <div class="mb-4 flex gap-1 rounded-full bg-bg p-1 text-sm">
-                {#each form.tabs as tab (tab.value)}
-                    <button
-                        type="button"
-                        aria-pressed={tab.value === form.active}
-                        class={[
-                            'flex-1 cursor-pointer rounded-full px-3 py-1.5 transition',
-                            tab.value === form.active && 'bg-primary font-semibold text-on-primary',
-                        ]}
-                        onclick={() => openForm(tab.value)}>{tab.label}</button
-                    >
-                {/each}
-            </div>
+<Dialog.Root open={dialogs.form !== null} onOpenChange={(open) => open || close()}>
+    <Dialog.Content
+        id="editor"
+        class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        showCloseButton={false}
+        interactOutsideBehavior="ignore"
+        aria-describedby={undefined}
+    >
+        {#if form}
+            <Dialog.Header>
+                <Dialog.Title>{form.title}</Dialog.Title>
+            </Dialog.Header>
+            {#if form.tabs?.length}
+                <Tabs.Root value={form.active} onValueChange={openForm}>
+                    <Tabs.List class="w-full">
+                        {#each form.tabs as tab (tab.value)}
+                            <Tabs.Trigger value={tab.value}>{tab.label}</Tabs.Trigger>
+                        {/each}
+                    </Tabs.List>
+                </Tabs.Root>
+            {/if}
+            <form data-form onsubmit={submit}>
+                <Field.Group class="gap-4">
+                    {#each form.fields as field (form.action + field.name)}
+                        {#if shown(field.showFor)}
+                            <FormField {field} kind={values.kind} bind:value={values[field.name]} />
+                        {/if}
+                    {/each}
+                    {#if form.note}<p class="rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{form.note}</p>{/if}
+                    <Dialog.Footer class="flex-row flex-wrap justify-end">
+                        {#if form.series}
+                            <Button variant="ghost" class="sm:me-auto" onclick={() => openForm(form!.series!)}>
+                                {t('action.editSeries')}
+                            </Button>
+                        {/if}
+                        <Button variant="ghost" data-cancel onclick={close}>{t('form.cancel')}</Button>
+                        <Button type="submit" disabled={busy}>{t('form.save')}</Button>
+                    </Dialog.Footer>
+                </Field.Group>
+            </form>
         {/if}
-        <form data-form onsubmit={submit} class="space-y-3">
-            {#each form.fields as field (form.action + field.name)}
-                {#if shown(field.showFor)}
-                    <Field {field} kind={values.kind} bind:value={values[field.name]} />
-                {/if}
-            {/each}
-            {#if form.note}<p class="rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{form.note}</p>{/if}
-            <div class="flex flex-wrap justify-end gap-2 pt-2">
-                {#if form.series}
-                    <button type="button" class="btn btn-ghost me-auto" onclick={() => openForm(form.series!)}>
-                        {t('action.editSeries')}
-                    </button>
-                {/if}
-                <button type="button" class="btn btn-ghost" onclick={close}>{t('form.cancel')}</button>
-                <button type="submit" class="btn btn-primary" disabled={busy}>{t('form.save')}</button>
-            </div>
-        </form>
-    {/if}
-</Modal>
+    </Dialog.Content>
+</Dialog.Root>

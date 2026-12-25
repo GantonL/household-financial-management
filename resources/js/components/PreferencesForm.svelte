@@ -1,8 +1,12 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
-    import { ask } from '../lib/dialogs.svelte';
-    import { t } from '../lib/i18n';
+    import { Button } from '$components/ui/button';
+    import { Checkbox } from '$components/ui/checkbox';
+    import * as Field from '$components/ui/field';
+    import { Input } from '$components/ui/input';
+    import { ask } from '$lib/dialogs.svelte';
+    import { t } from '$lib/i18n';
 
     let { forecastMonths, effects }: { forecastMonths: string; effects: boolean } = $props();
 
@@ -17,14 +21,16 @@
     }
 </script>
 
-<form data-preferences onsubmit={save} class="space-y-4">
-    <label class="block space-y-1 text-sm">
-        <span class="text-muted">{t('field.forecast_months')}</span>
-        <input type="number" name="forecast_months" min="1" max="24" required class="input" bind:value={months} />
-    </label>
-    <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="effects" class="size-4 accent-primary-strong" bind:checked={animate} />
-        {t('field.effects')}
-    </label>
-    <button type="submit" class="btn btn-primary">{t('form.save')}</button>
+<form data-preferences onsubmit={save}>
+    <Field.Group class="gap-4">
+        <Field.Field class="gap-1">
+            <Field.Label for="forecast_months" class="text-muted-foreground">{t('field.forecast_months')}</Field.Label>
+            <Input id="forecast_months" type="number" name="forecast_months" min="1" max="24" required bind:value={months} />
+        </Field.Field>
+        <Field.Field orientation="horizontal">
+            <Checkbox id="effects" name="effects" bind:checked={animate} />
+            <Field.Label for="effects">{t('field.effects')}</Field.Label>
+        </Field.Field>
+        <Button type="submit" class="self-start">{t('form.save')}</Button>
+    </Field.Group>
 </form>

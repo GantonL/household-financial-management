@@ -5,9 +5,10 @@ const inPlaceOptions = { preserveState: true, preserveScroll: true };
 export const visit = (href: string) => router.visit(href, inPlaceOptions);
 
 /** Keeps a real link, but swaps the page content in place. */
-export function inPlace(link: HTMLAnchorElement) {
-    const click = (e: MouseEvent) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !link.hasAttribute('href')) return;
+export function inPlace(link: HTMLElement) {
+    const click = (e: Event) => {
+        const { metaKey, ctrlKey, shiftKey, altKey } = e as MouseEvent;
+        if (metaKey || ctrlKey || shiftKey || altKey || !link.hasAttribute('href')) return;
         e.preventDefault();
         visit(link.getAttribute('href')!);
     };

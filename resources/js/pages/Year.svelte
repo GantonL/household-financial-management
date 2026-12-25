@@ -28,7 +28,7 @@
 
 <Layout title={data.title}>
     <Switcher prev={data.prev} label={data.title} next={data.next} />
-    <p class="text-center text-sm text-muted">{t('year.averages')} ({data.averaged})</p>
+    <p class="text-center text-sm text-muted-foreground">{t('year.averages')} ({data.averaged})</p>
     {#key data.title}
         <Stats income={data.income} expense={data.expense} net={data.net} />
     {/key}

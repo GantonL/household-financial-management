@@ -1,13 +1,14 @@
 <script lang="ts">
     import { page, router } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
+    import { Button } from '$components/ui/button';
+    import { Toaster } from '$components/ui/sonner';
     import { openForm } from '../lib/dialogs.svelte';
     import { rain, shortcuts } from '../lib/effects';
     import { t } from '../lib/i18n';
     import { inPlace } from '../lib/visit';
     import ConfirmModal from './ConfirmModal.svelte';
     import Editor from './Editor.svelte';
-    import Toasts from './Toasts.svelte';
 
     let { title, children }: { title: string; children: Snippet } = $props();
 
@@ -52,31 +53,32 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<header class="border-b border-line bg-surface">
+<header class="border-b bg-card">
     <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <nav class="order-last flex w-full flex-wrap gap-1 text-sm sm:order-none sm:w-auto">
             {#each navigation as [href, key] (href)}
-                <a
+                <Button
                     {href}
+                    variant="ghost"
+                    size="sm"
                     aria-current={path === href ? 'page' : undefined}
-                    class="rounded-full px-3 py-1.5 text-muted transition hover:bg-primary-soft aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-ink"
-                    {@attach inPlace}>{t(key)}</a
+                    class="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                    {@attach inPlace}>{t(key)}</Button
                 >
             {/each}
         </nav>
         <div class="ms-auto flex gap-2">
-            <button type="button" class="btn btn-ghost" data-lang-toggle onclick={() => prefer({ lang: page.props.lang === 'he' ? 'en' : 'he' })}>
+            <Button variant="ghost" data-lang-toggle onclick={() => prefer({ lang: page.props.lang === 'he' ? 'en' : 'he' })}>
                 {t('lang.switch')}
-            </button>
-            <button
-                type="button"
-                class="btn btn-ghost"
+            </Button>
+            <Button
+                variant="ghost"
                 data-theme-toggle
                 aria-label={t('theme.toggle')}
                 onclick={() => prefer({ theme: (theme = themes[(themes.indexOf(theme) + 1) % 3]) })}
             >
                 {t(`theme.${theme}`)}
-            </button>
+            </Button>
         </div>
     </div>
 </header>
@@ -85,7 +87,12 @@
     {@render children()}
 </main>
 
-<button type="button" class="btn btn-primary" data-fab aria-label={t('form.add')} onclick={add}>+</button>
+<Button data-fab class="fixed end-6 bottom-6 z-40 size-14 text-3xl font-normal shadow-lg" aria-label={t('form.add')} onclick={add}>+</Button>
 <Editor />
 <ConfirmModal />
-<Toasts />
+<Toaster
+    theme={theme === 'auto' ? 'system' : (theme as 'light' | 'dark')}
+    position="bottom-center"
+    duration={4000}
+    dir={page.props.lang === 'he' ? 'rtl' : 'ltr'}
+/>

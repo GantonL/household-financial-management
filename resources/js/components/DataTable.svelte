@@ -1,5 +1,11 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import Check from '@lucide/svelte/icons/check';
+    import Pencil from '@lucide/svelte/icons/pencil';
+    import X from '@lucide/svelte/icons/x';
+    import { Badge } from '$components/ui/badge';
+    import { Button } from '$components/ui/button';
+    import * as UI from '$components/ui/table';
     import { ask, openForm } from '../lib/dialogs.svelte';
     import { t } from '../lib/i18n';
     import type { Row, Table } from '../lib/types';
@@ -20,70 +26,67 @@
     }
 </script>
 
-{#snippet action(label: string, glyph: string, run: () => void)}
-    <button type="button" class="btn btn-ghost !px-2" title={label} aria-label={label} onclick={run}>{glyph}</button>
+{#snippet action(label: string, Icon: typeof Check, run: () => void)}
+    <Button variant="ghost" size="icon-sm" title={label} aria-label={label} onclick={run}><Icon /></Button>
 {/snippet}
 
 {#if table.rows.length === 0}
     <EmptyState title={table.empty} body={table.emptyBody} />
 {:else}
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead>
-                <tr class="border-b border-line text-muted">
-                    {#each table.columns as column (column.key)}
-                        <th
-                            class={['py-2 pe-3 text-start font-medium', column.wide && 'max-sm:hidden']}
-                            aria-sort={table.sort === column.key ? (table.desc ? 'descending' : 'ascending') : undefined}
-                        >
-                            <button type="button" class="cursor-pointer whitespace-nowrap hover:text-ink" onclick={() => sortBy(column.key)}>
-                                {column.label}
-                                <span class={[table.sort !== column.key && 'opacity-30']}>{table.sort === column.key ? (table.desc ? '▾' : '▴') : '↕'}</span>
-                            </button>
-                        </th>
-                    {/each}
-                    <th><span class="sr-only">{t('action.actions')}</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                {#each table.rows as row, n (row.edit ?? row.href ?? n)}
-                    <tr
-                        class="entry border-b border-line transition-colors last:border-0 hover:bg-primary-soft"
-                        data-row={row.edit || row.href ? '' : undefined}
-                        onclick={(e) => open(row, e)}
+    <UI.Root>
+        <UI.Header>
+            <UI.Row class="hover:bg-transparent">
+                {#each table.columns as column (column.key)}
+                    <UI.Head
+                        class={['px-1', column.wide && 'max-sm:hidden']}
+                        aria-sort={table.sort === column.key ? (table.desc ? 'descending' : 'ascending') : undefined}
                     >
-                        {#each row.cells as cell, i (i)}
-                            <td class={['py-3 pe-3', table.columns[i].wide && 'max-sm:hidden']}>
-                                {#if cell.money}
-                                    <Amount money={cell.money} />
-                                {:else if i === 1 && row.edit}
-                                    <button type="button" class="cursor-pointer text-start font-medium" onclick={() => openForm(row.edit!)}>{cell.text}</button>
-                                {:else if i === 0 && row.href}
-                                    <a class="font-medium" href={row.href} {@attach inPlace}>{cell.text}</a>
-                                {:else}
-                                    <bdi>{cell.text}</bdi>
-                                {/if}
-                                {#if cell.badge}<span class="badge ms-1 bg-warn-soft text-warn">{cell.badge}</span>{/if}
-                            </td>
-                        {/each}
-                        <td class="text-end whitespace-nowrap">
-                            {#if row.confirm}
-                                {@render action(t('action.markDone'), '✓', () =>
-                                    ask(t('confirm.happened'), () => router.post(row.confirm!, {}, options)),
-                                )}
-                            {/if}
-                            {#if row.edit}
-                                {@render action(t('action.edit'), '✎', () => openForm(row.edit!))}
-                            {/if}
-                            {#if row.delete}
-                                {@render action(t('action.delete'), '✕', () =>
-                                    ask(t('confirm.delete'), () => router.delete(row.delete!, options), true),
-                                )}
-                            {/if}
-                        </td>
-                    </tr>
+                        <Button variant="ghost" size="sm" class="px-1" onclick={() => sortBy(column.key)}>
+                            {column.label}
+                            <span class={[table.sort !== column.key && 'opacity-30']}>{table.sort === column.key ? (table.desc ? '▾' : '▴') : '↕'}</span>
+                        </Button>
+                    </UI.Head>
                 {/each}
-            </tbody>
-        </table>
-    </div>
+                <UI.Head><span class="sr-only">{t('action.actions')}</span></UI.Head>
+            </UI.Row>
+        </UI.Header>
+        <UI.Body>
+            {#each table.rows as row, n (row.edit ?? row.href ?? n)}
+                <UI.Row
+                    class={['entry hover:bg-accent', (row.edit || row.href) && 'cursor-pointer']}
+                    onclick={(e: MouseEvent) => open(row, e)}
+                >
+                    {#each row.cells as cell, i (i)}
+                        <UI.Cell class={['py-3 ps-2 pe-3 whitespace-normal', table.columns[i].wide && 'max-sm:hidden']}>
+                            {#if cell.money}
+                                <Amount money={cell.money} />
+                            {:else if i === 1 && row.edit}
+                                <button type="button" class="cursor-pointer text-start font-medium" onclick={() => openForm(row.edit!)}>{cell.text}</button>
+                            {:else if i === 0 && row.href}
+                                <a class="font-medium" href={row.href} {@attach inPlace}>{cell.text}</a>
+                            {:else}
+                                <bdi>{cell.text}</bdi>
+                            {/if}
+                            {#if cell.badge}<Badge variant="warn" class="ms-1">{cell.badge}</Badge>{/if}
+                        </UI.Cell>
+                    {/each}
+                    <UI.Cell class="text-end">
+                        {#if row.confirm}
+                            {@render action(t('action.markDone'), Check, () =>
+                                ask(t('confirm.happened'), () => router.post(row.confirm!, {}, options)),
+                            )}
+                        {/if}
+                        {#if row.edit}
+                            {@render action(t('action.edit'), Pencil, () => openForm(row.edit!))}
+                        {/if}
+                        {#if row.delete}
+                            {@render action(t('action.delete'), X, () =>
+                                ask(t('confirm.delete'), () => router.delete(row.delete!, options), true),
+                            )}
+                        {/if}
+                    </UI.Cell>
+                </UI.Row>
+            {/each}
+        </UI.Body>
+    </UI.Root>
 {/if}

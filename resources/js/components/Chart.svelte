@@ -7,7 +7,7 @@
 
     let { label, config }: { label: string; config: ChartConfig } = $props();
 
-    const palette = ['primary-strong', 'chart-expense', 'warn', 'primary', 'muted', 'expense', 'income', 'line'];
+    const palette = ['primary-strong', 'chart-expense', 'warn', 'primary', 'muted-foreground', 'expense', 'income', 'border'];
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     let canvas: HTMLCanvasElement;
     let schemeChanges = $state(0);
@@ -29,7 +29,7 @@
 
     function draw({ type, labels, links, series }: ChartConfig) {
         ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
-        ChartJS.defaults.color = color('--color-muted');
+        ChartJS.defaults.color = color('--color-muted-foreground');
         const rtl = document.documentElement.dir === 'rtl';
         const round = type === 'doughnut';
         return new ChartJS(canvas, {
@@ -51,7 +51,7 @@
                     ? {}
                     : {
                           x: { reverse: rtl, grid: { display: false } },
-                          y: { position: rtl ? 'right' : 'left', grid: { color: color('--color-line') } },
+                          y: { position: rtl ? 'right' : 'left', grid: { color: color('--color-border') } },
                       },
                 plugins: { legend: { rtl }, tooltip: { rtl } },
                 onHover: (e, hit) => ((e.native!.target as HTMLElement).style.cursor = hit.length && links?.length ? 'pointer' : ''),
