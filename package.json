@@ -1,26 +1,24 @@
 {
-  "name": "household-financial-management",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/GantonL/household-financial-management.git"
-  },
-  "keywords": [],
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/GantonL/household-financial-management/issues"
-  },
-  "homepage": "https://github.com/GantonL/household-financial-management#readme",
-  "devDependencies": {
-    "@fontsource-variable/rubik": "^5.3.1",
-    "@tailwindcss/cli": "^4.3.5",
-    "chart.js": "^4.6.4",
-    "htmx.org": "^2.0.11",
-    "tailwindcss": "^4.3.5"
-  }
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "check": "svelte-check --tsconfig ./tsconfig.json"
+    },
+    "devDependencies": {
+        "@fontsource-variable/rubik": "^5.3.1",
+        "@inertiajs/svelte": "^3.12.0",
+        "@inertiajs/vite": "^3.12.0",
+        "@sveltejs/vite-plugin-svelte": "^7.4.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "chart.js": "^4.6.4",
+        "laravel-vite-plugin": "^3.2.2",
+        "playwright-core": "^1.66.1",
+        "svelte": "^5.63.0",
+        "svelte-check": "^4.8.2",
+        "tailwindcss": "^4.3.5",
+        "typescript": "5.9",
+        "vite": "^8.4.6"
+    }
 }

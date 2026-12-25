@@ -1,31 +1,29 @@
-STATIC := internal/web/static
-VENDOR := $(STATIC)/vendor
-
-.PHONY: deps vendor generate css build run test backup
+.PHONY: deps build run dev test browser backup
 
 deps:
-	npm ci
+	bun install --frozen-lockfile
+	test -f .env || (cp .env.example .env && go run . key:generate)
 
-vendor:
-	mkdir -p $(VENDOR)
-	cp node_modules/htmx.org/dist/htmx.min.js node_modules/chart.js/dist/chart.umd.min.js $(VENDOR)/
-	cp node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2 node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2 $(VENDOR)/
-
-generate:
-	go tool templ generate
-
-css:
-	npx tailwindcss -i internal/web/assets/app.css -o $(STATIC)/app.css --minify
-
-build: vendor generate css
-	go build -o bin/server ./cmd/server
+build:
+	bun --bun run build
+	go build -o app .
 
 run: build
-	./bin/server
+	./app migrate --force
+	./app serve
 
-test: vendor generate css
+# Frontend with hot reload; run `go run . serve` in a second terminal.
+dev:
+	bun --bun run dev
+
+test: build
+	bun --bun run check
 	go vet ./...
 	go test ./...
+
+# Clicks through every screen in the system Chrome, against a throwaway database.
+browser: build
+	sh tests/browser/run.sh
 
 backup:
 	mkdir -p data/backups

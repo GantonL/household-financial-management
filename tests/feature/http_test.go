@@ -1,0 +1,76 @@
+package feature_test
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"app/tests"
+)
+
+// Test requests default to a foreign host, which the app rejects.
+const base = "http://127.0.0.1:8080"
+
+func TestHTTP(t *testing.T) {
+	client := tests.New(t)
+	const js, plain = "application/json", "text/plain"
+	// Steps run in order against one database.
+	for _, tc := range []struct {
+		method, target, body, contentType, site string
+		status                                  int
+		want                                    string
+	}{
+		{"GET", "/", "", "", "", 200, `dir="rtl"`},
+		{"GET", "http://evil.example/", "", "", "", 403, ""},
+		{"POST", "/form/members", `{"name": "<b>"}`, js, "cross-site", 403, ""},
+		{"POST", "/form/members", `{"name": "<b>"}`, js, "", 302, ""},
+		{"POST", "/form/accounts", `{"name": "bank", "kind": "bank", "currency": "ILS", "opening": "-5"}`, js, "", 302, ""},
+		{"POST", "/form/cards", `{"name": "visa", "bill_day": "2", "member_id": "1"}`, js, "", 302, ""},
+		{"POST", "/api/v1/entries", `{"name":"pay","kind":"income","amount":"42","currency":"ILS","date":"2026-01-05","member_id":1}`, js, "", 201, `"amount":"42.00"`},
+		{"POST", "/api/v1/entries", `{"name":"pay"}`, js, "", 422, `"code":"required"`},
+		{"POST", "/api/v1/entries", `{}`, "text/plain", "", 415, ""},
+		{"PATCH", "/api/v1/entries/1", `{"amount":43}`, js, "", 200, `"amount":"43.00"`},
+		{"GET", "/api/v1/entries?member_id=1&sort=-amount", "", "", "", 200, `"total":1`},
+		{"GET", "/api/v1/entries?nope=1", "", "", "", 400, ""},
+		{"GET", "/api/v1/reports/month?month=2026-01", "", "", "", 200, `"income":"43.00"`},
+		{"GET", "/api/v1/reports/year?year=2026", "", "", "", 200, `"months"`},
+		{"GET", "/api/v1/forecast", "", "", "", 200, `"month"`},
+		{"GET", "/api/v1/openapi.json", "", "", "", 200, `/api/v1/card-bills`},
+		{"POST", "/form/recurring", `{"kind": "expense", "name": "rent", "amount": "10", "currency": "ILS", "freq": "monthly", "every": "1", "start_date": "2026-01-01"}`, js, "", 302, ""},
+		{"POST", "/form/card-bills", `{"card_id": "1", "date": "2026-01-02", "amount": "7"}`, js, "", 302, ""},
+		{"GET", "/?month=2026-01&sort=amount&dir=desc&q=pay&member=1", "", "", "", 200, `\u003cb\u003e`},
+		{"GET", "/?month=2026-01", "", "", "", 200, "rent"},
+		{"GET", "/year?year=2026", "", "", "", 200, `"history"`},
+		{"GET", "/forecast", "", "", "", 200, "rent"},
+		{"GET", "/recurring?sort=amount", "", "", "", 200, "rent"},
+		{"GET", "/settings?tab=members", "", "", "", 200, `\u003cb\u003e`},
+		{"GET", "/settings?tab=accounts", "", "", "", 200, "bank"},
+		{"GET", "/settings?tab=cards", "", "", "", 200, "visa"},
+		{"GET", "/settings?tab=categories", "", "", "", 200, "Housing"},
+		{"GET", "/settings?tab=rates", "", "", "", 200, ""},
+		{"GET", "/settings?tab=preferences", "", "", "", 200, `"forecastMonths":"`},
+		{"GET", "/form/entries", "", "", "", 200, `"name":"amount"`},
+		{"GET", "/form/entries?id=1", "", "", "", 200, `"action":"/form/entries/1"`},
+		{"GET", "/form/recurring?id=1&from=2027-01-01", "", "", "", 200, `"value":"2027-01-01"`},
+		{"GET", "/form/card-bills?card_id=1&date=2027-01-02", "", "", "", 200, `"value":"2027-01-02"`},
+		{"PUT", "/settings", `{"forecast_months": 6, "effects": true}`, js, "", 302, ""},
+		{"DELETE", "/form/entries/1", "", "", "", 302, ""},
+		{"DELETE", "/form/entries/1", "", "", "", 404, ""},
+		{"POST", "/confirm/999", "", js, "", 404, ""},
+	} {
+		if strings.HasPrefix(tc.target, "/") {
+			tc.target = base + tc.target
+		}
+		req := httptest.NewRequest(tc.method, tc.target, strings.NewReader(tc.body))
+		if tc.contentType != "" {
+			req.Header.Set("Content-Type", tc.contentType)
+		}
+		if tc.site != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+		}
+		res := client.WithoutRedirects().Do(req)
+		if res.Status != tc.status || !strings.Contains(res.Body, tc.want) {
+			t.Errorf("%s %s: status %d, body %.600s", tc.method, tc.target, res.Status, res.Body)
+		}
+	}
+}

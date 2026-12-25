@@ -1,12 +1,13 @@
 # household-financial-management
 
-Household cash flow app: Go, htmx, SQLite. Hebrew (RTL) and English.
+Household cash flow app: Laravel Go (beta, pinned in `go.mod`), Inertia, Svelte 5, Bun, SQLite. Hebrew (RTL) and English.
 
 ```sh
-make deps    # once
-make run     # http://127.0.0.1:8080
+make deps     # once: packages, .env and app key
+make run      # http://127.0.0.1:8080
 make test
-make backup  # copy of the database in data/backups
+make browser  # click-through in the system Chrome
+make backup   # copy of the database in data/backups
 ```
 
 Local only: there is no login, so the server refuses non-loopback access.
