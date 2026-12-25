@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
+	"app/commands"
 	"app/database/migrations"
 	"app/handlers/api"
 	translations "app/lang"
@@ -33,6 +34,7 @@ func Options() laravel.Options {
 		Translations: translations.Files,
 		Drivers:      []db.Driver{sqlite.Driver},
 		Migrations:   migrations.All,
+		Commands:     commands.All,
 	}
 }
 
