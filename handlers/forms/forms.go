@@ -160,7 +160,7 @@ func options(r *web.Request, d *service.Snapshot, f service.Field, current strin
 }
 
 var inputTypes = map[service.Type]string{
-	service.Text: "text", service.Money: "number", service.Int: "number",
+	service.Text: "text", service.Money: "number", service.Decimal: "number", service.Int: "number",
 	service.Date: "date", service.Bool: "checkbox",
 	service.Select: "select", service.Ref: "select", service.Currency: "select",
 }

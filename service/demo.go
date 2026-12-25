@@ -31,7 +31,7 @@ type demo struct {
 // screens, charts, filters and forecast can be explored right away.
 func (s *Service) SeedDemo(ctx context.Context) error {
 	return s.tx(ctx, func(ctx context.Context, tx store.Querier) error {
-		for _, table := range []string{"members", "accounts", "cards", "rules", "entries"} {
+		for _, table := range []string{"members", "accounts", "cards", "rules", "entries", "assets"} {
 			rows, err := store.Select(ctx, tx, table, "deleted_at IS NULL LIMIT 1")
 			if err != nil {
 				return err

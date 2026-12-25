@@ -161,20 +161,20 @@ func (s *Service) parse(ctx context.Context, q store.Querier, f Field, raw strin
 		switch {
 		case f.Required:
 			return bad("error.required")
-		case f.Column == "opening_minor":
-			return int64(0), nil
+		case f.Zero && f.Default != "":
+			raw = f.Default
+		default:
+			return nil, nil
 		}
-		return nil, nil
 	}
 	switch f.Type {
 	case Text:
 		if utf8.RuneCountInString(raw) > 100 {
 			return bad("error.tooLong")
 		}
-	case Money:
-		n, err := domain.ParseDecimal(raw, 2)
-		// Only opening balances may be zero or negative.
-		if err != nil || (n <= 0 && f.Column != "opening_minor") {
+	case Money, Decimal:
+		n, err := domain.ParseDecimal(raw, f.Places)
+		if err != nil || n < 0 && !f.Signed || n == 0 && !f.Zero {
 			return bad("error.amount")
 		}
 		return n, nil
@@ -441,9 +441,13 @@ func (f Field) Display(v any) string {
 	case int64:
 		switch f.Type {
 		case Money:
-			return domain.Decimal(x, 2)
+			return domain.Decimal(x, f.Places)
+		case Decimal:
+			return trimZeros(domain.Decimal(x, f.Places))
 		}
 		return strconv.FormatInt(x, 10)
 	}
 	return ""
 }
+
+func trimZeros(s string) string { return strings.TrimSuffix(strings.TrimRight(s, "0"), ".") }
