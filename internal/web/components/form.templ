@@ -1,0 +1,110 @@
+package components
+
+import "household-financial-management/internal/i18n"
+
+type FormField struct {
+	Name, Label, Type, Value, ShowFor string
+	Required                          bool
+	Min, Max                          string
+	Options                           []Option
+}
+
+type Form struct {
+	Title, Action string
+	Edit          bool
+	Hidden        map[string]string
+	Fields        []FormField
+	Tabs          []Option // value is the form URL
+	Active        string
+	Series        string // URL of the recurring rule behind an entry
+	Note          string
+}
+
+templ FormView(f Form) {
+	<h2 class="mb-3 text-lg font-bold">{ f.Title }</h2>
+	if len(f.Tabs) > 0 {
+		<div class="mb-4 flex gap-1 rounded-full bg-bg p-1 text-sm">
+			for _, t := range f.Tabs {
+				<button
+					type="button"
+					aria-pressed?={ t.Value == f.Active }
+					class={ "flex-1 cursor-pointer rounded-full px-3 py-1.5 transition", templ.KV("bg-primary font-semibold text-on-primary", t.Value == f.Active) }
+					{ FormLink(t.Value)... }
+				>{ t.Label }</button>
+			}
+		</div>
+	}
+	<form
+		if f.Edit {
+			hx-put={ f.Action }
+			hx-confirm={ i18n.T(ctx, "confirm.edit") }
+		} else {
+			hx-post={ f.Action }
+		}
+		hx-swap="none"
+		hx-disinherit="*"
+		data-form
+		class="space-y-3"
+	>
+		for k, v := range f.Hidden {
+			<input type="hidden" name={ k } value={ v }/>
+		}
+		for _, x := range f.Fields {
+			@formField(x)
+		}
+		if f.Note != "" {
+			<p class="rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{ f.Note }</p>
+		}
+		<div class="flex flex-wrap justify-end gap-2 pt-2">
+			if f.Series != "" {
+				<button type="button" class="btn btn-ghost me-auto" { FormLink(f.Series)... }>{ i18n.T(ctx, "action.editSeries") }</button>
+			}
+			@Button(ButtonGhost, templ.Attributes{"data-close": true}) {
+				{ i18n.T(ctx, "form.cancel") }
+			}
+			@Button(ButtonPrimary, templ.Attributes{"data-submit": true}) {
+				{ i18n.T(ctx, "form.save") }
+			}
+		</div>
+	</form>
+}
+
+templ formField(f FormField) {
+	<label class={ "text-sm", templ.KV("flex items-center gap-2", f.Type == "checkbox"), templ.KV("block space-y-1", f.Type != "checkbox") } data-show={ f.ShowFor }>
+		if f.Type == "checkbox" {
+			<input type="checkbox" name={ f.Name } value="1" checked?={ f.Value == "1" } class="size-4 accent-primary-strong"/>
+		}
+		<span class="text-muted">{ f.Label }</span>
+		switch f.Type {
+			case "checkbox":
+			case "select":
+				<select name={ f.Name } class="input" required?={ f.Required }>
+					for _, o := range f.Options {
+						<option value={ o.Value } data-kind={ o.Kind } selected?={ o.Value == f.Value }>{ o.Label }</option>
+					}
+				</select>
+			default:
+				<input
+					name={ f.Name }
+					type={ f.Type }
+					value={ f.Value }
+					class="input"
+					required?={ f.Required }
+					if f.Type == "text" {
+						maxlength="100"
+					}
+					if f.Type == "number" {
+						step="any"
+						inputmode="decimal"
+						dir="ltr"
+					}
+					if f.Min != "" {
+						min={ f.Min }
+					}
+					if f.Max != "" {
+						max={ f.Max }
+					}
+				/>
+		}
+	</label>
+}

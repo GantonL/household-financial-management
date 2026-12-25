@@ -1,0 +1,108 @@
+package components
+
+import "household-financial-management/internal/i18n"
+
+// Toolbar reloads the view whenever a filter changes. Keep holds other query state.
+templ Toolbar(path string, keep map[string]string, filters []Filter) {
+	<form
+		action={ templ.SafeURL(path) }
+		hx-get={ path }
+		hx-target="#view"
+		hx-select="#view"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-trigger="change, submit, input changed delay:300ms from:#search"
+		class="mb-3 flex flex-wrap gap-2 text-sm"
+	>
+		for k, v := range keep {
+			if v != "" {
+				<input type="hidden" name={ k } value={ v }/>
+			}
+		}
+		for _, f := range filters {
+			if isSearch(f) {
+				<input id="search" type="search" name={ f.Name } value={ f.Value } placeholder={ f.Label } aria-label={ f.Label } class="input min-w-40 flex-1"/>
+			} else {
+				<select id={ "filter-" + f.Name } name={ f.Name } aria-label={ f.Label } class="input !w-auto cursor-pointer">
+					for _, o := range f.Options {
+						<option value={ o.Value } selected?={ o.Value == f.Value }>{ o.Label }</option>
+					}
+				</select>
+			}
+		}
+	</form>
+}
+
+templ DataTable(t Table) {
+	if len(t.Rows) == 0 {
+		@EmptyState(t.Empty, t.EmptyBody)
+	} else {
+		<div class="overflow-x-auto">
+			<table class="w-full text-sm">
+				<thead>
+					<tr class="border-b border-line text-muted">
+						for _, c := range t.Columns {
+							<th
+								class={ "py-2 pe-3 text-start font-medium", templ.KV("max-sm:hidden", c.Wide) }
+								if t.SortKey == c.Key && t.Desc {
+									aria-sort="descending"
+								} else if t.SortKey == c.Key {
+									aria-sort="ascending"
+								}
+							>
+								<a class="cursor-pointer whitespace-nowrap hover:text-ink" { ViewLink(sortURL(t, c.Key))... }>
+									{ c.Label }
+									if t.SortKey == c.Key && t.Desc {
+										▾
+									} else if t.SortKey == c.Key {
+										▴
+									} else {
+										<span class="opacity-30">↕</span>
+									}
+								</a>
+							</th>
+						}
+						<th><span class="sr-only">{ i18n.T(ctx, "action.actions") }</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, r := range t.Rows {
+						@tableRow(t.Columns, r)
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+templ tableRow(columns []Column, r Row) {
+	<tr class="entry border-b border-line last:border-0 transition-colors hover:bg-primary-soft" data-row?={ r.Edit != "" || r.Href != "" }>
+		for i, c := range r.Cells {
+			<td class={ "py-3 pe-3", templ.KV("max-sm:hidden", columns[i].Wide) }>
+				if c.Money != nil {
+					@Amount(*c.Money)
+				} else if i == 1 && r.Edit != "" {
+					<button type="button" data-primary class="cursor-pointer text-start font-medium" { FormLink(r.Edit)... }>{ c.Text }</button>
+				} else if i == 0 && r.Href != "" {
+					<a data-primary class="font-medium" { ViewLink(r.Href)... }>{ c.Text }</a>
+				} else {
+					<bdi>{ c.Text }</bdi>
+				}
+				if c.Badge != "" {
+					<span class="badge ms-1 bg-warn-soft text-warn">{ c.Badge }</span>
+				}
+			</td>
+		}
+		<td class="whitespace-nowrap text-end">
+			if r.Confirm != "" {
+				<button type="button" class="btn btn-ghost !px-2" hx-post={ r.Confirm } hx-confirm={ i18n.T(ctx, "confirm.happened") } hx-swap="none" title={ i18n.T(ctx, "action.markDone") } aria-label={ i18n.T(ctx, "action.markDone") }>✓</button>
+			}
+			if r.Edit != "" {
+				<button type="button" class="btn btn-ghost !px-2" { FormLink(r.Edit)... } title={ i18n.T(ctx, "action.edit") } aria-label={ i18n.T(ctx, "action.edit") }>✎</button>
+			}
+			if r.Delete != "" {
+				<button type="button" class="btn btn-ghost !px-2" hx-delete={ r.Delete } hx-confirm={ i18n.T(ctx, "confirm.delete") } hx-swap="none" title={ i18n.T(ctx, "action.delete") } aria-label={ i18n.T(ctx, "action.delete") }>✕</button>
+			}
+		</td>
+	</tr>
+}

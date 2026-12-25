@@ -32,3 +32,11 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# App
+node_modules/
+bin/
+data/
+*_templ.go
+internal/web/static/vendor/
+internal/web/static/app.css

@@ -1,0 +1,90 @@
+package components
+
+import "household-financial-management/internal/i18n"
+
+type PageInfo struct {
+	Title, Path string
+	Effects     bool
+}
+
+var navigation = []struct{ Path, Key string }{
+	{"/", "nav.month"}, {"/year", "nav.year"}, {"/forecast", "nav.forecast"},
+	{"/recurring", "nav.recurring"}, {"/settings", "nav.settings"},
+}
+
+templ Layout(p PageInfo) {
+	<!DOCTYPE html>
+	<html lang={ string(i18n.From(ctx)) } dir={ i18n.From(ctx).Dir() } data-theme={ string(themeFrom(ctx)) }>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="htmx-config" content={ `{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true,"responseHandling":[{"code":"204","swap":false},{"code":"2..","swap":true},{"code":"...","swap":false,"error":true}]}` }/>
+			<title>{ p.Title }</title>
+			<link rel="icon" href="/static/favicon.svg" type="image/svg+xml"/>
+			<link rel="stylesheet" href="/static/app.css"/>
+			<script src="/static/vendor/htmx.min.js" defer></script>
+			<script src="/static/vendor/chart.umd.min.js" defer></script>
+			<script src="/static/app.js" defer></script>
+		</head>
+		<body class="min-h-screen bg-bg font-sans text-ink antialiased" data-effects?={ p.Effects }>
+			@header(p.Path)
+			<main class="mx-auto max-w-4xl px-4 pb-28 pt-6">
+				{ children... }
+			</main>
+			@Button(ButtonPrimary, merge(FormLink("/form/entries"), "data-fab", "aria-label", i18n.T(ctx, "form.add"))) {
+				+
+			}
+			<dialog id="editor" class="modal"><div id="editor-body"></div></dialog>
+			@confirmModal()
+			<div id="toasts" role="status" class="fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2"></div>
+			<div
+				id="messages"
+				hidden
+				data-added={ i18n.T(ctx, "toast.added") }
+				data-saved={ i18n.T(ctx, "toast.saved") }
+				data-deleted={ i18n.T(ctx, "toast.deleted") }
+				data-answer={ i18n.T(ctx, "egg.answer") }
+				data-confirm={ i18n.T(ctx, "action.confirm") }
+				data-delete={ i18n.T(ctx, "action.delete") }
+			></div>
+			<template id="toast-template">
+				<div class="toast flex items-center gap-4 rounded-full bg-ink px-5 py-2.5 text-sm text-bg shadow-lg">
+					<span data-toast-text></span>
+					<button type="button" data-toast-undo class="cursor-pointer font-semibold underline" hidden>{ i18n.T(ctx, "toast.undo") }</button>
+				</div>
+			</template>
+		</body>
+	</html>
+}
+
+templ header(path string) {
+	<header class="border-b border-line bg-surface">
+		<div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+			<nav class="order-last flex w-full flex-wrap gap-1 text-sm sm:order-none sm:w-auto">
+				for _, n := range navigation {
+					<a
+						href={ templ.SafeURL(n.Path) }
+						if n.Path == path {
+							aria-current="page"
+						}
+						class="rounded-full px-3 py-1.5 text-muted transition hover:bg-primary-soft aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-ink"
+					>{ i18n.T(ctx, n.Key) }</a>
+				}
+			</nav>
+			<div class="ms-auto flex gap-2">
+				@Button(ButtonGhost, templ.Attributes{"data-lang-toggle": otherLang(ctx)}) {
+					{ i18n.T(ctx, "lang.switch") }
+				}
+				@Button(ButtonGhost, templ.Attributes{
+					"data-theme-toggle": true,
+					"aria-label":        i18n.T(ctx, "theme.toggle"),
+					"data-label-auto":   i18n.T(ctx, "theme.auto"),
+					"data-label-light":  i18n.T(ctx, "theme.light"),
+					"data-label-dark":   i18n.T(ctx, "theme.dark"),
+				}) {
+					<span data-theme-label>{ i18n.T(ctx, "theme."+string(themeFrom(ctx))) }</span>
+				}
+			</div>
+		</div>
+	</header>
+}
