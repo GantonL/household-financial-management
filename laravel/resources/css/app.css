@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@source "../js";
+
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme static {
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
+  --color-bg: light-dark(#f5faf7, #111a16);
+  --color-surface: light-dark(#ffffff, #19241f);
+  --color-ink: light-dark(#1f2d26, #e6f0ea);
+  --color-muted: light-dark(#5b6b63, #9db0a6);
+  --color-line: light-dark(#e2ede7, #2a3a32);
+  --color-primary: light-dark(#b5e8cc, #8fd9b0);
+  --color-primary-soft: light-dark(#e3f6ec, #213a2d);
+  --color-primary-strong: light-dark(#2f8f63, #7fd1a3);
+  --color-primary-ink: light-dark(#14573a, #b5e8cc);
+  --color-on-primary: #0f3d28;
+  --color-income: light-dark(#1b7349, #7fd1a3);
+  --color-expense: light-dark(#b23a48, #ff9ea8);
+  --color-chart-expense: light-dark(#f09aa5, #c9717d);
+  --color-warn: light-dark(#85560a, #f3cd7e);
+  --color-warn-soft: light-dark(#fdf0d5, #3a2f17);
+  --animate-breathe: breathe 3s ease-in-out infinite;
+  @keyframes breathe { 50% { transform: scale(1.05); } }
+}
+
+body { overflow-x: clip; }
+html { overflow-x: clip; }
+
+@layer components {
+  .card { @apply rounded-3xl border border-line bg-surface p-5 shadow-xs; }
+  .btn { @apply cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition duration-150 active:scale-95; }
+  .btn-primary { @apply bg-primary text-on-primary hover:brightness-95; }
+  .btn-ghost { @apply text-muted hover:bg-primary-soft hover:text-primary-ink; }
+  .btn-danger { @apply bg-expense text-surface hover:brightness-110; }
+  .btn[data-fab] { @apply fixed bottom-6 end-6 z-40 size-14 p-0 text-3xl font-normal shadow-lg; }
+  .input { @apply w-full rounded-xl border border-line bg-bg px-3 py-2 text-base text-ink focus:border-primary-strong; }
+  .badge { @apply rounded-full px-2.5 py-0.5 text-xs font-medium; }
+
+  .modal {
+    @apply m-auto w-[min(26rem,calc(100%-2rem))] rounded-3xl bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/40;
+  }
+  .modal { max-height: calc(100% - 2rem); overflow-y: auto; }
+  .modal[open] { animation: spring 240ms cubic-bezier(.3, 1.5, .5, 1); }
+
+  .entry { animation: enter 240ms ease-out; }
+  .toast { animation: enter 200ms ease-out; }
+  [data-month].slide { --from: 1.5rem; animation: slide 220ms ease-out; }
+  [data-month].slide-prev { --from: -1.5rem; }
+  :dir(rtl) [data-month].slide-next { --from: -1.5rem; }
+  :dir(rtl) [data-month].slide-prev { --from: 1.5rem; }
+  .piggy.dance { animation: dance 600ms ease-in-out 3; }
+  .piggy .shades { display: none; }
+  .piggy.cool .shades { display: inline; }
+  tr[data-row] { @apply cursor-pointer; }
+  .particle { @apply pointer-events-none fixed top-0 z-50 text-2xl; animation: fall 2.5s linear both; }
+}
+
+@keyframes fall { from { transform: translateY(-3rem); } to { transform: translateY(105vh) rotate(1turn); } }
+@keyframes spring { from { opacity: 0; transform: translateY(1rem) scale(.95); } }
+@keyframes enter { from { opacity: 0; transform: translateY(-.5rem); } }
+@keyframes slide { from { opacity: 0; transform: translateX(var(--from)); } }
+@keyframes dance { 25% { transform: rotate(-14deg) translateY(-4px); } 75% { transform: rotate(14deg) translateY(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::backdrop { animation: none !important; transition: none !important; }
+}
