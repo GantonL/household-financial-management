@@ -14,7 +14,9 @@
 
     const sidebar = Sidebar.useSidebar();
     const path = $derived(page.url.split('?')[0]);
-    let cashflowOpen = $state(true);
+    let expandedOpen = $state(true);
+    // The icon rail has no group toggle, so cash flow icons stay visible there.
+    const cashflowOpen = $derived(sidebar.state === 'collapsed' || expandedOpen);
 
     const cashflow = [
         { href: '/', key: 'nav.month', Icon: CalendarDays },
@@ -27,8 +29,8 @@
 <Sidebar.Root side="left" collapsible="icon">
     <Sidebar.Content>
         <Sidebar.Group>
-            <Collapsible.Root bind:open={cashflowOpen}>
-                <Sidebar.GroupLabel class="h-auto p-0">
+            <Collapsible.Root open={cashflowOpen} onOpenChange={(open) => (expandedOpen = open)}>
+                <Sidebar.GroupLabel class="h-auto p-0 group-data-[collapsible=icon]:mt-0">
                     <Collapsible.Trigger
                         class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold group-data-[collapsible=icon]:hidden"
                         aria-label={t('nav.cashflow')}

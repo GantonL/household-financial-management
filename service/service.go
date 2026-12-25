@@ -89,56 +89,60 @@ func (s *Service) Update(ctx context.Context, r Resource, id int64, in Input, o 
 func (s *Service) save(ctx context.Context, r Resource, id int64, in Input, o Options) (int64, error) {
 	var out int64
 	err := s.tx(ctx, func(ctx context.Context, tx store.Querier) error {
-		if id == 0 && o.IdempotencyKey != "" {
-			seen, err := store.Select(ctx, tx, "idempotency", "key = ? AND resource = ?", o.IdempotencyKey, r.Name)
-			if err != nil {
-				return err
-			}
-			if len(seen) > 0 {
-				out = seen[0].Int("record_id")
-				return nil
-			}
-		}
-		current := store.Record{}
-		if id != 0 {
-			rs, err := store.Select(ctx, tx, r.Table, r.where()+" AND id = ?", id)
-			if err != nil {
-				return err
-			}
-			if len(rs) == 0 {
-				return store.ErrNotFound
-			}
-			current = rs[0]
-		}
-		next := store.Record{}
-		for _, f := range r.Fields {
-			raw, ok := in[f.Name]
-			if !ok {
-				if id != 0 {
-					next[f.Column] = current[f.Column]
-					continue
-				}
-				raw = f.Default
-			}
-			v, err := s.parse(ctx, tx, f, raw)
-			if err != nil {
-				return err
-			}
-			next[f.Column] = v
-		}
-		if err := s.prepare(ctx, tx, r, id, current, next, in, o); err != nil {
-			return err
-		}
-		var err error
-		if out, err = store.Save(ctx, tx, r.Table, id, next); err != nil {
-			return err
-		}
-		if id == 0 && o.IdempotencyKey != "" {
-			_, err = tx.ExecContext(ctx, "INSERT INTO idempotency VALUES (?, ?, ?)", o.IdempotencyKey, r.Name, out)
-		}
-		return err
+		return s.saveIn(ctx, tx, r, id, in, o, &out)
 	})
 	return out, err
+}
+
+func (s *Service) saveIn(ctx context.Context, tx store.Querier, r Resource, id int64, in Input, o Options, out *int64) error {
+	if id == 0 && o.IdempotencyKey != "" {
+		seen, err := store.Select(ctx, tx, "idempotency", "key = ? AND resource = ?", o.IdempotencyKey, r.Name)
+		if err != nil {
+			return err
+		}
+		if len(seen) > 0 {
+			*out = seen[0].Int("record_id")
+			return nil
+		}
+	}
+	current := store.Record{}
+	if id != 0 {
+		rs, err := store.Select(ctx, tx, r.Table, r.where()+" AND id = ?", id)
+		if err != nil {
+			return err
+		}
+		if len(rs) == 0 {
+			return store.ErrNotFound
+		}
+		current = rs[0]
+	}
+	next := store.Record{}
+	for _, f := range r.Fields {
+		raw, ok := in[f.Name]
+		if !ok {
+			if id != 0 {
+				next[f.Column] = current[f.Column]
+				continue
+			}
+			raw = f.Default
+		}
+		v, err := s.parse(ctx, tx, f, raw)
+		if err != nil {
+			return err
+		}
+		next[f.Column] = v
+	}
+	if err := s.prepare(ctx, tx, r, id, current, next, in, o); err != nil {
+		return err
+	}
+	var err error
+	if *out, err = store.Save(ctx, tx, r.Table, id, next); err != nil {
+		return err
+	}
+	if id == 0 && o.IdempotencyKey != "" {
+		_, err = tx.ExecContext(ctx, "INSERT INTO idempotency VALUES (?, ?, ?)", o.IdempotencyKey, r.Name, *out)
+	}
+	return err
 }
 
 func (s *Service) parse(ctx context.Context, q store.Querier, f Field, raw string) (any, error) {

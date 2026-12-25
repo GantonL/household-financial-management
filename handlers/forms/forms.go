@@ -30,7 +30,7 @@ func resourceOf(r *web.Request) (service.Resource, int64, bool) {
 }
 
 // fail turns a rejected change into form errors.
-func fail(r *web.Request, err error) *web.Response {
+func Fail(r *web.Request, err error) *web.Response {
 	var invalid *service.Invalid
 	switch {
 	case errors.As(err, &invalid):
@@ -76,7 +76,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	id, err := svc.Create(r, res, in, service.Options{})
 	if err != nil {
-		return fail(r, err)
+		return Fail(r, err)
 	}
 	// Undoing a new recurring rule removes all of its occurrences.
 	return done(r, "added", view.URL("/form/"+res.Name+"/"+strconv.FormatInt(id, 10), nil, "from", "2000-01-01"))
@@ -92,7 +92,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if err := svc.Update(r, res, id, in, service.Options{From: from}); err != nil {
-		return fail(r, err)
+		return Fail(r, err)
 	}
 	return done(r, "saved", "")
 }
@@ -103,7 +103,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(404)
 	}
 	if err := svc.Delete(r, res, id, service.Options{From: r.URL.Query().Get("from")}); err != nil {
-		return fail(r, err)
+		return Fail(r, err)
 	}
 	return done(r, "deleted", "")
 }
@@ -115,7 +115,7 @@ func Confirm(r *web.Request) *web.Response {
 		err = svc.Confirm(r, id)
 	}
 	if err != nil {
-		return fail(r, err)
+		return Fail(r, err)
 	}
 	return done(r, "saved", "")
 }
@@ -177,7 +177,7 @@ func Show(r *web.Request) *web.Response {
 	record := store.Record{}
 	if id != 0 {
 		if record, err = svc.Get(r, res, id); err != nil {
-			return fail(r, err)
+			return Fail(r, err)
 		}
 	}
 	return web.JSON(build(r, d, res, id, record, q))

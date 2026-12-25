@@ -162,5 +162,9 @@
   "error.internal": "Something went wrong",
   "The :attribute field is required.": "The :attribute field is required.",
   "nav.cashflow": "Cash flow",
-  "nav.toggleSidebar": "Toggle navigation"
+  "nav.toggleSidebar": "Toggle navigation",
+  "action.demo": "Load demo data",
+  "confirm.demo": "Add sample members, accounts, cards, recurring rules and entries. You can edit or delete them afterwards.",
+  "toast.demo": "Demo data loaded!",
+  "error.demoExists": "There is already data here. Demo data can only be loaded into an empty database."
 }

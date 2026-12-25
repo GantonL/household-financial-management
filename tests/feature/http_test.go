@@ -60,6 +60,7 @@ func TestHTTP(t *testing.T) {
 		{"DELETE", "/form/entries/1", "", "", "", 302, ""},
 		{"DELETE", "/form/entries/1", "", "", "", 404, ""},
 		{"POST", "/confirm/999", "", js, "", 404, ""},
+		{"POST", "/demo", "", js, "", 302, ""},
 	} {
 		if strings.HasPrefix(tc.target, "/") {
 			tc.target = base + tc.target
@@ -75,5 +76,27 @@ func TestHTTP(t *testing.T) {
 		if res.Status != tc.status || !strings.Contains(res.Body, tc.want) {
 			t.Errorf("%s %s: status %d, body %.600s", tc.method, tc.target, res.Status, res.Body)
 		}
+	}
+}
+
+func TestDemoHTTP(t *testing.T) {
+	client := tests.New(t)
+	const js = "application/json"
+	post := func() {
+		req := httptest.NewRequest("POST", base+"/demo", strings.NewReader(""))
+		req.Header.Set("Content-Type", js)
+		res := client.WithoutRedirects().Do(req)
+		if res.Status != 302 {
+			t.Fatalf("POST /demo: status %d, body %.600s", res.Status, res.Body)
+		}
+	}
+	post()
+	if res := client.Get(base + "/"); res.Status != 200 || !strings.Contains(res.Body, `"toast":"toast.demo"`) ||
+		!strings.Contains(res.Body, `"name":"בנק משותף"`) {
+		t.Fatalf("GET / after demo: status %d, body %.600s", res.Status, res.Body)
+	}
+	post()
+	if res := client.Get(base + "/"); res.Status != 200 || !strings.Contains(res.Body, `"toast":"error.demoExists"`) {
+		t.Fatalf("GET / after second demo: status %d, body %.600s", res.Status, res.Body)
 	}
 }

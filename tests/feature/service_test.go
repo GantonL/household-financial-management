@@ -121,3 +121,31 @@ func TestIdempotentCreateAndFrozenRate(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestSeedDemo(t *testing.T) {
+	s, ctx := newService(t)
+	if err := s.SeedDemo(ctx); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for table, want := range map[string]int{"members": 2, "accounts": 3, "cards": 2, "recurring": 7} {
+		if got := len(d.Records[table]); got != want {
+			t.Errorf("%s: %d, want %d", table, got, want)
+		}
+	}
+	if len(d.Entries) < 20 {
+		t.Errorf("entries: %d, want at least 20", len(d.Entries))
+	}
+	if totals(t, ctx, s, "2026-12").Income == 0 || totals(t, ctx, s, "2026-12").Expense == 0 {
+		t.Error("current month has no income or expense")
+	}
+	if _, _, err := s.Forecast(ctx, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SeedDemo(ctx); !errors.Is(err, service.ErrDemoExists) {
+		t.Fatalf("second seed: %v, want ErrDemoExists", err)
+	}
+}

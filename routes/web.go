@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/demo"
 	"app/handlers/forms"
 	"app/handlers/pages"
 	"app/handlers/preferences"
@@ -26,6 +27,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/confirm/{id}", forms.Confirm)
 	route.Put("/settings", preferences.Save)
 	route.Put("/preferences", preferences.Update)
+	route.Post("/demo", demo.Load)
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

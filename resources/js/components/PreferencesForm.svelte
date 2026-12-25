@@ -32,5 +32,15 @@
             <Field.Label for="effects">{t('field.effects')}</Field.Label>
         </Field.Field>
         <Button type="submit" class="self-start">{t('form.save')}</Button>
+        <div class="border-t pt-4">
+            <Button
+                type="button"
+                variant="outline"
+                data-demo
+                onclick={() => ask(t('confirm.demo'), () => router.post('/demo', {}, { preserveScroll: true, preserveState: true }))}
+            >
+                {t('action.demo')}
+            </Button>
+        </div>
     </Field.Group>
 </form>

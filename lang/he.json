@@ -162,5 +162,9 @@
   "error.internal": "משהו השתבש",
   "The :attribute field is required.": "השדה :attribute הוא חובה.",
   "nav.cashflow": "תזרים",
-  "nav.toggleSidebar": "פתיחת תפריט"
+  "nav.toggleSidebar": "פתיחת תפריט",
+  "action.demo": "להעלות נתוני דוגמה",
+  "confirm.demo": "נוסיפו חברי בית, חשבונות, כרטיסים, קבועים ותנועות לדוגמה. אפשר לערוך או למחוק הכל אחר כך.",
+  "toast.demo": "נתוני דוגמה נוספו!",
+  "error.demoExists": "כבר יש נתונים. נתוני דוגמה ניתן להעלות רק על מסד ריק."
 }
