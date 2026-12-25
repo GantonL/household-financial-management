@@ -38,6 +38,21 @@ func Routes(route *routing.Router) {
 		route.Patch(base+"/{id}", write(r))
 		route.Delete(base+"/{id}", remove(r))
 	}
+	unknown := func(*web.Request) *web.Response { return problem(404, "not_found", "", "unknown endpoint") }
+	route.Any("/v1/{path...}", unknown)
+}
+
+// JSONBody rejects malformed bodies in the API's error shape, before the router
+// parses them and answers in its own.
+func JSONBody(r *web.Request, next web.Next) *web.Response {
+	if strings.HasPrefix(r.URL.Path, "/api/v1/") && r.IsJSON() && r.ParseInput() != nil {
+		return badJSON()
+	}
+	return next(r)
+}
+
+func badJSON() *web.Response {
+	return problem(400, "bad_json", "", "body must be a JSON object")
 }
 
 func locale(r *web.Request) string {
@@ -201,7 +216,7 @@ func write(res service.Resource) handler {
 		}
 		body, err := r.JSON[map[string]json.RawMessage]()
 		if err != nil {
-			return problem(400, "bad_json", "", "body must be a JSON object")
+			return badJSON()
 		}
 		in := service.Input{}
 		from := ""

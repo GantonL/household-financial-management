@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/database/migrations"
+	"app/handlers/api"
 	translations "app/lang"
 	"app/middleware"
 	"app/resources"
@@ -23,6 +24,7 @@ func Options() laravel.Options {
 		Routes: laravel.Routes{Web: routes.Web, API: routes.API, Health: "/up"},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Global.Append(web.MiddlewareFunc(middleware.LocalOnly))
+			m.Global.Append(web.MiddlewareFunc(api.JSONBody))
 			m.Web.Append(web.MiddlewareFunc(middleware.Locale))
 			m.Web.Append(inertia.Middleware{Share: share, ErrorPage: "Error"})
 			m.Web.Append(web.MiddlewareFunc(middleware.RootView))
