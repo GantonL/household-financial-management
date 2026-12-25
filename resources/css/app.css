@@ -36,6 +36,14 @@
   --color-border: light-dark(#e2ede7, #2a3a32);
   --color-input: var(--color-border);
   --color-ring: var(--color-primary-strong);
+  --color-sidebar: var(--color-card);
+  --color-sidebar-foreground: var(--color-foreground);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-primary-foreground);
+  --color-sidebar-accent: var(--color-accent);
+  --color-sidebar-accent-foreground: var(--color-accent-foreground);
+  --color-sidebar-border: var(--color-border);
+  --color-sidebar-ring: var(--color-ring);
   --color-income: light-dark(#1b7349, #7fd1a3);
   --color-expense: light-dark(#b23a48, #ff9ea8);
   --color-chart-expense: light-dark(#f09aa5, #c9717d);
@@ -49,6 +57,8 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
 }
+
+:dir(rtl) .cn-rtl-flip { transform: scaleX(-1); }
 
 body { overflow-x: clip; }
 html { overflow-x: clip; }

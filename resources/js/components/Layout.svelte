@@ -2,25 +2,21 @@
     import { page, router } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import { Button } from '$components/ui/button';
+    import * as Sidebar from '$components/ui/sidebar';
     import { Toaster } from '$components/ui/sonner';
     import { openForm } from '../lib/dialogs.svelte';
     import { rain, shortcuts } from '../lib/effects';
     import { t } from '../lib/i18n';
-    import { inPlace } from '../lib/visit';
+    import AppSidebar from './AppSidebar.svelte';
     import ConfirmModal from './ConfirmModal.svelte';
     import Editor from './Editor.svelte';
 
     let { title, children }: { title: string; children: Snippet } = $props();
 
     const themes = ['auto', 'light', 'dark'];
-    const navigation = [
-        ['/', 'nav.month'],
-        ['/year', 'nav.year'],
-        ['/forecast', 'nav.forecast'],
-        ['/recurring', 'nav.recurring'],
-        ['/settings', 'nav.settings'],
-    ];
-    const path = $derived(page.url.split('?')[0]);
+    let sidebarOpen = $state(
+        typeof document === 'undefined' ? true : !document.cookie.match(/(?:^|;\s*)sidebar_state=false/),
+    );
 
     const add = () => openForm('/form/entries');
 
@@ -53,39 +49,33 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<header class="border-b bg-card">
-    <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <nav class="order-last flex w-full flex-wrap gap-1 text-sm sm:order-none sm:w-auto">
-            {#each navigation as [href, key] (href)}
-                <Button
-                    {href}
-                    variant="ghost"
-                    size="sm"
-                    aria-current={path === href ? 'page' : undefined}
-                    class="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
-                    {@attach inPlace}>{t(key)}</Button
-                >
-            {/each}
-        </nav>
-        <div class="ms-auto flex gap-2">
-            <Button variant="ghost" data-lang-toggle onclick={() => prefer({ lang: page.props.lang === 'he' ? 'en' : 'he' })}>
-                {t('lang.switch')}
-            </Button>
-            <Button
-                variant="ghost"
-                data-theme-toggle
-                aria-label={t('theme.toggle')}
-                onclick={() => prefer({ theme: (theme = themes[(themes.indexOf(theme) + 1) % 3]) })}
-            >
-                {t(`theme.${theme}`)}
-            </Button>
+<Sidebar.Provider bind:open={sidebarOpen}>
+    <div class="flex min-h-svh w-full">
+        <AppSidebar />
+        <div class="relative flex min-w-0 flex-1 flex-col bg-background">
+            <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-card px-4">
+                <Sidebar.Trigger data-sidebar-toggle aria-label={t('nav.toggleSidebar')} />
+                <div class="ms-auto flex gap-2">
+                    <Button variant="ghost" data-lang-toggle onclick={() => prefer({ lang: page.props.lang === 'he' ? 'en' : 'he' })}>
+                        {t('lang.switch')}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        data-theme-toggle
+                        aria-label={t('theme.toggle')}
+                        onclick={() => prefer({ theme: (theme = themes[(themes.indexOf(theme) + 1) % 3]) })}
+                    >
+                        {t(`theme.${theme}`)}
+                    </Button>
+                </div>
+            </header>
+
+            <main class="mx-auto w-full max-w-4xl space-y-6 px-4 pt-6 pb-28">
+                {@render children()}
+            </main>
         </div>
     </div>
-</header>
-
-<main class="mx-auto max-w-4xl space-y-6 px-4 pt-6 pb-28">
-    {@render children()}
-</main>
+</Sidebar.Provider>
 
 <Button data-fab class="fixed end-6 bottom-6 z-40 size-14 text-3xl font-normal shadow-lg" aria-label={t('form.add')} onclick={add}>+</Button>
 <Editor />

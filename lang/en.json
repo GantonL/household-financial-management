@@ -160,5 +160,7 @@
   "error.endBeforeStart": "is before the start date",
   "error.notFound": "Not found",
   "error.internal": "Something went wrong",
-  "The :attribute field is required.": "The :attribute field is required."
+  "The :attribute field is required.": "The :attribute field is required.",
+  "nav.cashflow": "Cash flow",
+  "nav.toggleSidebar": "Toggle navigation"
 }

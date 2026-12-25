@@ -160,5 +160,7 @@
   "error.endBeforeStart": "לפני תאריך ההתחלה",
   "error.notFound": "לא נמצא",
   "error.internal": "משהו השתבש",
-  "The :attribute field is required.": "השדה :attribute הוא חובה."
+  "The :attribute field is required.": "השדה :attribute הוא חובה.",
+  "nav.cashflow": "תזרים",
+  "nav.toggleSidebar": "פתיחת תפריט"
 }

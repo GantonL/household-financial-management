@@ -14,7 +14,7 @@ This is a full-stack Laravel for Go application with an Inertia + Svelte 5 + Typ
 - `lang/` — `he.json` and `en.json`; keep their keys equal.
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia Svelte page components; build them from `resources/js/components/`.
-- `resources/js/components/ui/` — shadcn-svelte, added with `bun x shadcn-svelte@latest add <name>`. Its CLI has no RTL mode: change `ml/mr/pl/pr/left/right` classes to logical ones after adding.
+- `resources/js/components/ui/` — shadcn-svelte, added with `bun x shadcn-svelte@latest add <name>`. Its CLI has no RTL mode: change `ml/mr/pl/pr/left/right` classes to logical ones after adding; directional icons use `cn-rtl-flip`.
 - `tests/feature/` — Feature tests using `tests.New(t)`; `tests/browser/` — click-through (`make browser`).
 
 ## Commands
