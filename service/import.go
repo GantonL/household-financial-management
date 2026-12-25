@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -38,8 +37,6 @@ var sheetCategories = map[string]string{
 
 // Long term savings cannot be drawn before retirement or their term.
 var lockedNames = []string{"פנסיה", "קופת גמל", "השתלמות"}
-
-var etherQuantity = regexp.MustCompile(`\d+\.\d+`)
 
 type importer struct {
 	s       *Service
@@ -177,11 +174,6 @@ func (i *importer) balance(sheet xlsx.Sheet) (broker, ether int64, err error) {
 			broker = id
 		case category == "crypto" && strings.Contains(name, "איתריום"):
 			ether = id
-			if q := etherQuantity.FindString(name); q != "" && id != 0 {
-				if err := i.holding(ether, "Ethereum", "ETH-USD", q, ""); err != nil {
-					return 0, 0, err
-				}
-			}
 		}
 	}
 	return broker, ether, nil
@@ -205,17 +197,6 @@ func (i *importer) children(sheet xlsx.Sheet) error {
 	return err
 }
 
-func (i *importer) holding(asset int64, name, symbol, quantity, cost string) error {
-	_, err := i.add("holdings", Input{
-		"asset_id": strconv.FormatInt(asset, 10), "name": name, "symbol": symbol,
-		"currency": "USD", "quantity": quantity, "cost": cost,
-	})
-	if err == nil {
-		i.result.Holdings++
-	}
-	return err
-}
-
 // yahooSymbol converts an exchange:symbol pair to the price provider's form.
 func yahooSymbol(s string) string {
 	if rest, ok := strings.CutPrefix(s, "LON:"); ok {
@@ -231,9 +212,14 @@ func (i *importer) holdings(sheet xlsx.Sheet, broker, ether int64) error {
 		if symbol == "" || !ok || quantity <= 0 {
 			continue
 		}
+		// Ether is its own asset, and the sheet lists its buy price in shekels.
+		asset, traded, currency := broker, yahooSymbol(symbol), "USD"
+		if strings.HasPrefix(symbol, "ETH") {
+			asset, traded, currency = ether, "ETH-USD", domain.BaseCurrency
+		}
 		// Funds listed by number have no price feed, and their worth is already
 		// part of a monthly balance.
-		if _, numeric := sheet.Number(row, "B"); numeric || broker == 0 {
+		if _, numeric := sheet.Number(row, "B"); numeric || asset == 0 {
 			i.result.Skipped = append(i.result.Skipped, symbol)
 			continue
 		}
@@ -245,9 +231,13 @@ func (i *importer) holdings(sheet xlsx.Sheet, broker, ether int64) error {
 		if name == "" {
 			name = symbol
 		}
-		if err := i.holding(broker, name, yahooSymbol(symbol), fixed(quantity, 8), cost); err != nil {
+		if _, err := i.add("holdings", Input{
+			"asset_id": strconv.FormatInt(asset, 10), "name": name, "symbol": traded,
+			"currency": currency, "quantity": fixed(quantity, 8), "cost": cost,
+		}); err != nil {
 			return err
 		}
+		i.result.Holdings++
 	}
 	return nil
 }

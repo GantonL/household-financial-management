@@ -1,4 +1,4 @@
-export type Money = { minor: number; text: string; symbol: string };
+export type Money = { minor: number; text: string; symbol: string; plain?: boolean };
 export type Option = { value: string; label: string; kind?: string };
 export type Column = { key: string; label: string; wide: boolean };
 export type Cell = { text: string; money?: Money; badge?: string };

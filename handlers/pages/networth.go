@@ -186,7 +186,7 @@ func networth(v screen) (inertia.Props, error) {
 	data := NetWorthData{Title: v.t("nav.networth"), Empty: len(v.Live("assets")) == 0, Notice: v.priceNotice(p)}
 	for _, a := range p.Assets {
 		if !a.Included {
-			data.Excluded = append(data.Excluded, Account{Name: a.Name, Balance: ils(a.Latest(v.Month))})
+			data.Excluded = append(data.Excluded, Account{Name: a.Name, Balance: view.Worth(a.Latest(v.Month))})
 		}
 	}
 	var current, previous, yearAgo domain.Point
@@ -197,7 +197,7 @@ func networth(v screen) (inertia.Props, error) {
 	data.MonthChange, data.YearChange = ils(current.Total-previous.Total), ils(current.Total-yearAgo.Total)
 
 	data.Goal = GoalData{
-		Target: ils(goal.Target()), Expense: ils(goal.MonthlyExpense), Saving: ils(goal.MonthlySaving),
+		Target: view.Worth(goal.Target()), Expense: view.Worth(goal.MonthlyExpense), Saving: view.Worth(goal.MonthlySaving),
 		Withdrawal:    domain.Decimal(goal.WithdrawalBP, 2),
 		LiquidPercent: domain.Percent(current.Liquid, goal.Target()),
 		TotalPercent:  domain.Percent(current.Total, goal.Target()),
@@ -228,7 +228,7 @@ func networth(v screen) (inertia.Props, error) {
 		if now == 0 && before == 0 {
 			continue
 		}
-		was, is, change := ils(before), ils(now), ils(now-before)
+		was, is, change := view.Worth(before), view.Worth(now), ils(now-before)
 		rows = append(rows, view.Row{Cells: []view.Cell{
 			{Text: name, Sort: name},
 			{Money: &was, Sort: before},
@@ -268,9 +268,9 @@ func assets(v screen) (inertia.Props, error) {
 		key := id(asset.ID)
 		category, member := v.t("option."+asset.Category), v.who(r.Int("member_id"))
 		worth := asset.Latest(month)
-		value := ils(worth)
+		value := view.Worth(worth)
 		if domain.IsDebt(asset.Category) {
-			value = ils(-worth)
+			value = view.Worth(-worth)
 		}
 		kind := ""
 		if p.Computed[asset.ID] && month == v.Month {
@@ -319,9 +319,10 @@ func holdings(v screen) (inertia.Props, error) {
 		price := view.Cell{Text: "—", Sort: int64(0)}
 		if h.Price != 0 {
 			m := view.Of(domain.Money{Minor: (h.Price + 5_000) / 10_000, Currency: h.PriceCurrency})
+			m.Plain = true
 			price = view.Cell{Money: &m, Sort: h.Price}
 		}
-		value := ils(h.Value)
+		value := view.Worth(h.Value)
 		gain := view.Cell{Text: "—", Sort: int64(0)}
 		if h.Cost > 0 && h.Price != 0 {
 			percent := domain.Percent(h.Value-h.Cost, h.Cost)
@@ -342,10 +343,10 @@ func holdings(v screen) (inertia.Props, error) {
 		})
 	}
 	t := view.NewTable(query(v), []view.Column{
-		{Key: "symbol", Label: v.t("field.symbol"), Wide: true},
+		{Key: "symbol", Label: v.t("column.symbol"), Wide: true},
 		{Key: "name", Label: v.t("field.name")},
 		{Key: "quantity", Label: v.t("field.quantity"), Wide: true},
-		{Key: "price", Label: v.t("field.price"), Wide: true},
+		{Key: "price", Label: v.t("column.price"), Wide: true},
 		{Key: "value", Label: v.t("field.value")},
 		{Key: "gain", Label: v.t("field.gain"), Wide: true},
 	}, rows, "value", true)

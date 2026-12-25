@@ -231,5 +231,7 @@
   "option.realestate": "נדל\"ן",
   "option.other": "אחר",
   "option.mortgage": "משכנתא",
-  "option.loan": "הלוואות וחוב אשראי"
+  "option.loan": "הלוואות וחוב אשראי",
+  "column.symbol": "סימול",
+  "column.price": "מחיר"
 }

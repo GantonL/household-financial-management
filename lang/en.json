@@ -231,5 +231,7 @@
   "option.realestate": "Real estate",
   "option.other": "Other",
   "option.mortgage": "Mortgage",
-  "option.loan": "Loans and card debt"
+  "option.loan": "Loans and card debt",
+  "column.symbol": "Symbol",
+  "column.price": "Price"
 }

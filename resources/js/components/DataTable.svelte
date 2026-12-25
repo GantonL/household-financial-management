@@ -67,7 +67,7 @@
                             {:else}
                                 <bdi>{cell.text}</bdi>
                             {/if}
-                            {#if cell.badge}<Badge variant="warn" class="ms-1">{cell.badge}</Badge>{/if}
+                            {#if cell.badge}<Badge variant="warn" class="ms-1"><bdi>{cell.badge}</bdi></Badge>{/if}
                         </UI.Cell>
                     {/each}
                     <UI.Cell class="text-end">

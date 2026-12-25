@@ -39,7 +39,7 @@
             type,
             data: {
                 labels,
-                datasets: series.map((s) => ({
+                datasets: series.map((s, n) => ({
                     label: s.label,
                     data: s.data,
                     backgroundColor: round ? s.data.map((_, i) => color(slices[i % slices.length])) : color(s.color!, s.fill ? 55 : 100),
@@ -48,7 +48,8 @@
                     ...(line && {
                         borderColor: color(s.color!),
                         borderDash: s.dashed ? [6, 4] : [],
-                        fill: s.fill ? 'stack' : false,
+                        // The first area of a stack rests on zero, the rest on the one before.
+                        fill: s.fill && (series[n - 1]?.stack === s.stack ? '-1' : 'origin'),
                         stack: s.stack,
                         pointRadius: s.data.length > 1 ? 0 : 4,
                         pointHitRadius: 8,

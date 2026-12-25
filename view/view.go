@@ -14,9 +14,17 @@ type Money struct {
 	Minor  int64  `json:"minor"`
 	Text   string `json:"text"`
 	Symbol string `json:"symbol"`
+	Plain  bool   `json:"plain,omitempty"` // a worth, not money moving in or out
 }
 
-func Of(m domain.Money) Money { return Money{m.Minor, m.String(), m.Symbol()} }
+func Of(m domain.Money) Money { return Money{Minor: m.Minor, Text: m.String(), Symbol: m.Symbol()} }
+
+// Worth is a base currency amount shown without a sign of direction.
+func Worth(minor int64) Money {
+	m := ILS(minor)
+	m.Plain = true
+	return m
+}
 
 // ILS is an amount in the base currency.
 func ILS(minor int64) Money { return Of(domain.Money{Minor: minor, Currency: domain.BaseCurrency}) }

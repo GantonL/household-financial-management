@@ -98,6 +98,10 @@ func (d *demo) seed() error {
 		return d.err
 	}
 	d.bills()
+	if d.err != nil {
+		return d.err
+	}
+	d.worth()
 	return d.err
 }
 
@@ -184,5 +188,46 @@ func (d *demo) bills() {
 				"date": domain.DayOfMonth(m, day),
 			})
 		}
+	}
+}
+
+// worth adds assets with a year and a half of history and a few investments.
+func (d *demo) worth() {
+	const months = 18
+	for _, a := range []struct {
+		name, category, member, liquid, included string
+		start, step                              int64 // whole shekels
+	}{
+		{"עו\"ש", "cash", "", "1", "1", 42000, 900},
+		{"תיק השקעות", "stocks", "", "1", "1", 280000, 9500},
+		{"פנסיה דנה", "stocks", "דנה", "0", "1", 190000, 5200},
+		{"קרן השתלמות יואב", "stocks", "יואב", "0", "1", 95000, 3100},
+		{"דירה", "realestate", "", "0", "1", 1650000, 4000},
+		{"משכנתא", "mortgage", "", "0", "1", 980000, -4200},
+		{"כרטיסי אשראי", "loan", "", "1", "1", 11000, 120},
+		{"חיסכון לילדים", "stocks", "", "0", "0", 21000, 1100},
+	} {
+		id := d.add("assets", Input{"name": a.name, "category": a.category, "currency": "ILS",
+			"member_id": d.members[a.member], "liquid": a.liquid, "included": a.included})
+		for i := months; i >= 0 && d.err == nil; i-- {
+			// A wobble keeps the chart from being a straight line.
+			value := a.start + a.step*int64(months-i) + a.step*int64(i%4-1)
+			asset, _ := strconv.ParseInt(id, 10, 64)
+			d.err = saveValue(d.ctx, d.tx, asset, domain.AddMonths(d.month, -i), value*100, domain.RateScale)
+		}
+	}
+	broker := d.add("assets", Input{"name": "ברוקר", "category": "stocks", "currency": "USD"})
+	rate := LiveRates(d.ctx).Rate("USD", domain.RateScale)
+	brokerID, _ := strconv.ParseInt(broker, 10, 64)
+	// Past months only; this month is priced from the holdings.
+	for i := months; i > 0 && d.err == nil; i-- {
+		d.err = saveValue(d.ctx, d.tx, brokerID, domain.AddMonths(d.month, -i), (27_000+450*int64(months-i))*100, rate)
+	}
+	for _, h := range []struct{ name, symbol, quantity, cost string }{
+		{"iShares Core S&P 500", "CSPX.L", "25", "480"},
+		{"iShares MSCI ACWI", "ISAC.L", "120", "82"},
+		{"Ethereum", "ETH-USD", "0.75", "1900"},
+	} {
+		d.add("holdings", Input{"asset_id": broker, "name": h.name, "symbol": h.symbol, "currency": "USD", "quantity": h.quantity, "cost": h.cost})
 	}
 }
