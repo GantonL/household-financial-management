@@ -12,6 +12,7 @@ import (
 const base = "http://127.0.0.1:8080"
 
 func TestHTTP(t *testing.T) {
+	stubRates(t, usdPerILS(3.5))
 	client := tests.New(t)
 	const js, plain = "application/json", "text/plain"
 	// Steps run in order against one database.
@@ -28,6 +29,7 @@ func TestHTTP(t *testing.T) {
 		{"POST", "/form/cards", `{"name": "visa", "bill_day": "2", "member_id": "1"}`, js, "", 302, ""},
 		{"POST", "/api/v1/entries", `{"name":"pay","kind":"income","amount":"42","currency":"ILS","date":"2026-01-05","member_id":1}`, js, "", 201, `"amount":"42.00"`},
 		{"POST", "/api/v1/entries", `{"name":"pay"}`, js, "", 422, `"code":"required"`},
+		{"POST", "/api/v1/entries", `{"name":"pay","kind":"expense","amount":"1","currency":"JPY","date":"2026-01-05"}`, js, "", 422, `"code":"choice"`},
 		{"POST", "/api/v1/entries", `{}`, "text/plain", "", 415, ""},
 		{"PATCH", "/api/v1/entries/1", `{"amount":43}`, js, "", 200, `"amount":"43.00"`},
 		{"GET", "/api/v1/entries?member_id=1&sort=-amount", "", "", "", 200, `"total":1`},
@@ -50,8 +52,7 @@ func TestHTTP(t *testing.T) {
 		{"GET", "/settings?tab=accounts", "", "", "", 200, "bank"},
 		{"GET", "/settings?tab=cards", "", "", "", 200, "visa"},
 		{"GET", "/settings?tab=categories", "", "", "", 200, "Housing"},
-		{"GET", "/settings?tab=rates", "", "", "", 200, ""},
-		{"GET", "/settings?tab=preferences", "", "", "", 200, `"forecastMonths":"`},
+		{"GET", "/settings?tab=preferences", "", "", "", 200, `"ratesLive":true`},
 		{"GET", "/form/entries", "", "", "", 200, `"name":"amount"`},
 		{"GET", "/form/entries?id=1", "", "", "", 200, `"action":"/form/entries/1"`},
 		{"GET", "/form/recurring?id=1&from=2027-01-01", "", "", "", 200, `"value":"2027-01-01"`},
@@ -80,6 +81,7 @@ func TestHTTP(t *testing.T) {
 }
 
 func TestDemoHTTP(t *testing.T) {
+	stubRates(t, usdPerILS(3.5))
 	client := tests.New(t)
 	const js = "application/json"
 	post := func() {

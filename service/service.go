@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -175,12 +174,6 @@ func (s *Service) parse(ctx context.Context, q store.Querier, f Field, raw strin
 			return bad("error.amount")
 		}
 		return n, nil
-	case Rate:
-		n, err := domain.ParseDecimal(raw, 6)
-		if err != nil || n <= 0 || n > 10_000*domain.RateScale {
-			return bad("error.amount")
-		}
-		return n, nil
 	case Date:
 		if t, err := time.Parse(domain.DateLayout, raw); err != nil || t.Year() < 2000 || t.Year() > 2100 {
 			return bad("error.date")
@@ -199,8 +192,10 @@ func (s *Service) parse(ctx context.Context, q store.Querier, f Field, raw strin
 		}
 		return bad("error.choice")
 	case Currency:
-		if _, err := s.rate(ctx, q, raw); err != nil {
-			return bad("error.noRate")
+		if raw != domain.BaseCurrency {
+			if _, ok := LiveRates(ctx).Rates[raw]; !ok {
+				return bad("error.choice")
+			}
 		}
 	case Ref:
 		target, _ := Lookup(f.Ref)
@@ -214,21 +209,6 @@ func (s *Service) parse(ctx context.Context, q store.Querier, f Field, raw strin
 		return id, nil
 	}
 	return raw, nil
-}
-
-// rate returns the latest rate of a currency against the base currency.
-func (s *Service) rate(ctx context.Context, q store.Querier, currency string) (int64, error) {
-	if currency == domain.BaseCurrency {
-		return domain.RateScale, nil
-	}
-	rs, err := store.Select(ctx, q, "rates", "currency = ? AND deleted_at IS NULL ORDER BY as_of DESC, id DESC LIMIT 1", currency)
-	if err != nil {
-		return 0, err
-	}
-	if len(rs) == 0 {
-		return 0, fmt.Errorf("no rate for %s", currency)
-	}
-	return rs[0].Int("rate_micro"), nil
 }
 
 // prepare applies the rules that span several fields.
@@ -253,7 +233,8 @@ func (s *Service) prepare(ctx context.Context, tx store.Querier, r Resource, id 
 		if _, ok := in["confirmed"]; !ok && id == 0 && next.Str("date") <= s.Today(ctx) {
 			next["confirmed"] = int64(1)
 		}
-		return s.setRate(ctx, tx, current, next)
+		s.setRate(ctx, current, next)
+		return nil
 	case "card-bills":
 		card, err := store.Get(ctx, tx, "cards", next.Int("card_id"))
 		if err != nil {
@@ -295,15 +276,13 @@ func (s *Service) prepare(ctx context.Context, tx store.Querier, r Resource, id 
 	return nil
 }
 
-// setRate freezes the exchange rate unless the currency is unchanged.
-func (s *Service) setRate(ctx context.Context, q store.Querier, current, next store.Record) error {
+// setRate freezes the live exchange rate unless the currency is unchanged.
+func (s *Service) setRate(ctx context.Context, current, next store.Record) {
 	if current.Str("currency") == next.Str("currency") && current.Int("rate_micro") != 0 {
 		next["rate_micro"] = current["rate_micro"]
-		return nil
+		return
 	}
-	rate, err := s.rate(ctx, q, next.Str("currency"))
-	next["rate_micro"] = rate
-	return err
+	next["rate_micro"] = LiveRates(ctx).Rate(next.Str("currency"), int64(domain.RateScale))
 }
 
 // cut records a rule's history before from and drops its unconfirmed future.
@@ -341,16 +320,23 @@ func (s *Service) Delete(ctx context.Context, r Resource, id int64, o Options) e
 	})
 }
 
-// Confirm marks an entry as having happened.
+// Confirm marks an entry as having happened and freezes its exchange rate.
 func (s *Service) Confirm(ctx context.Context, id int64) error {
-	res, err := db.From(ctx).ExecContext(ctx, "UPDATE entries SET confirmed = 1 WHERE id = ? AND deleted_at IS NULL", id)
-	if err != nil {
-		return err
-	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(err, store.ErrNotFound)
-	}
-	return nil
+	return s.tx(ctx, func(ctx context.Context, tx store.Querier) error {
+		e, err := store.Get(ctx, tx, "entries", id)
+		if err != nil {
+			return err
+		}
+		rate := LiveRates(ctx).Rate(e.Str("currency"), int64(domain.RateScale))
+		res, err := tx.ExecContext(ctx, "UPDATE entries SET confirmed = 1, rate_micro = ? WHERE id = ? AND deleted_at IS NULL", rate, id)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return errors.Join(err, store.ErrNotFound)
+		}
+		return nil
+	})
 }
 
 func (s *Service) horizon(ctx context.Context) string {
@@ -394,10 +380,7 @@ func (s *Service) materializeRule(ctx context.Context, tx store.Querier, rule st
 		if done[period(d)] {
 			continue
 		}
-		rate, err := s.rate(ctx, tx, rule.Str("currency"))
-		if err != nil {
-			return err
-		}
+		rate := LiveRates(ctx).Rate(rule.Str("currency"), int64(domain.RateScale))
 		entry := store.Record{"rule_id": rule["id"], "occurrence": d, "date": d, "rate_micro": rate}
 		for _, c := range []string{"kind", "name", "amount_minor", "currency", "member_id", "category_id", "account_id", "to_account_id", "to_amount_minor"} {
 			entry[c] = rule[c]
@@ -427,8 +410,6 @@ func (f Field) Display(v any) string {
 		switch f.Type {
 		case Money:
 			return domain.Decimal(x, 2)
-		case Rate:
-			return domain.Decimal(x, 6)
 		}
 		return strconv.FormatInt(x, 10)
 	}

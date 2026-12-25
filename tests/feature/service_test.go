@@ -2,7 +2,10 @@ package feature_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -11,8 +14,25 @@ import (
 	"app/tests"
 )
 
+func stubRates(t *testing.T, perILS map[string]float64) {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"result": "success", "rates": perILS})
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("RATES_URL", server.URL)
+	service.ResetRatesCache()
+	t.Cleanup(service.ResetRatesCache)
+}
+
+func usdPerILS(rate float64) map[string]float64 {
+	return map[string]float64{"ILS": 1, "USD": 1 / rate, "EUR": 0.28, "GBP": 0.24}
+}
+
 func newService(t *testing.T) (*service.Service, context.Context) {
 	t.Helper()
+	stubRates(t, usdPerILS(3.5))
 	client := tests.New(t)
 	client.TravelTo(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC))
 	return service.New(), client.Context()
@@ -90,7 +110,7 @@ func TestCardBillsAndValidation(t *testing.T) {
 	entries, _ := service.Lookup("entries")
 	for _, bad := range []service.Input{
 		{"name": "x", "amount": "-1", "currency": "ILS", "date": "2026-12-01"},
-		{"name": "x", "amount": "1", "currency": "USD", "date": "2026-12-01"},
+		{"name": "x", "amount": "1", "currency": "JPY", "date": "2026-12-01"},
 		{"name": "x", "amount": "1", "currency": "ILS", "date": "2026-12-01", "kind": "transfer"},
 		{"name": "x", "amount": "1", "currency": "ILS", "date": "2026-12-01", "member_id": "99"},
 	} {
@@ -105,7 +125,6 @@ func TestCardBillsAndValidation(t *testing.T) {
 
 func TestIdempotentCreateAndFrozenRate(t *testing.T) {
 	s, ctx := newService(t)
-	create(t, ctx, s, "rates", service.Input{"currency": "USD", "rate": "3.5", "as_of": "2026-12-01"})
 	entries, _ := service.Lookup("entries")
 	in := service.Input{"name": "x", "amount": "10", "currency": "USD", "date": "2026-12-01"}
 	a, err := s.Create(ctx, entries, in, service.Options{IdempotencyKey: "k"})
@@ -116,9 +135,43 @@ func TestIdempotentCreateAndFrozenRate(t *testing.T) {
 	if err != nil || a != b {
 		t.Fatal(a, b, err)
 	}
-	create(t, ctx, s, "rates", service.Input{"currency": "USD", "rate": "4", "as_of": "2026-12-10"})
+
+	stubRates(t, usdPerILS(4))
 	if got := totals(t, ctx, s, "2026-12").Expense; got != 3500 {
-		t.Fatal(got)
+		t.Fatalf("confirmed past entry must keep its rate: %d, want 3500", got)
+	}
+	future := create(t, ctx, s, "entries", service.Input{"name": "expected", "amount": "10", "currency": "USD", "date": "2027-01-10"})
+	if got := totals(t, ctx, s, "2027-01").Expense; got != 4000 {
+		t.Fatalf("expected entry must use the live rate: %d, want 4000", got)
+	}
+	if err := s.Confirm(ctx, future); err != nil {
+		t.Fatal(err)
+	}
+	stubRates(t, usdPerILS(5))
+	if got := totals(t, ctx, s, "2027-01").Expense; got != 4000 {
+		t.Fatalf("confirmation must freeze the rate: %d, want 4000", got)
+	}
+}
+
+func TestLiveRatesOfflineFallback(t *testing.T) {
+	stubRates(t, usdPerILS(3.5))
+	if q := service.LiveRates(context.Background()); !q.Live || q.Rate("USD", 0) != 3500000 {
+		t.Fatalf("live quote: %+v", q)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "offline", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	t.Setenv("RATES_URL", server.URL)
+	service.ExpireRatesCache()
+	q := service.LiveRates(context.Background())
+	if q.Live || q.Rate("USD", 0) != 3500000 {
+		t.Fatalf("last good quote: %+v", q)
+	}
+	service.ResetRatesCache()
+	q = service.LiveRates(context.Background())
+	if q.Live || q.Rate("USD", 0) != domain.RateScale {
+		t.Fatalf("unity fallback: %+v", q)
 	}
 }
 

@@ -8,7 +8,6 @@ type Type string
 const (
 	Text     Type = "text"
 	Money    Type = "money"
-	Rate     Type = "rate"
 	Date     Type = "date"
 	Int      Type = "int"
 	Select   Type = "select"
@@ -114,11 +113,6 @@ var Resources = []Resource{
 		choice("kind", domain.Expense, domain.Income),
 		required(field("name_he", Text)),
 		required(field("name_en", Text)),
-	}},
-	{Name: "rates", Table: "rates", Fields: []Field{
-		choice("currency", "USD", "EUR", "GBP"),
-		required(Field{Name: "rate", Column: "rate_micro", Type: Rate}),
-		required(field("as_of", Date)),
 	}},
 }
 

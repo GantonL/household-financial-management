@@ -47,10 +47,6 @@ var baselineSchema = []string{
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, member_id INTEGER REFERENCES members,
     bill_day INTEGER NOT NULL, account_id INTEGER REFERENCES accounts, deleted_at TEXT
 )`,
-	`CREATE TABLE rates (
-    id INTEGER PRIMARY KEY, currency TEXT NOT NULL, rate_micro INTEGER NOT NULL,
-    as_of TEXT NOT NULL, deleted_at TEXT
-)`,
 	`CREATE TABLE rules (
     id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
     amount_minor INTEGER NOT NULL, currency TEXT NOT NULL,

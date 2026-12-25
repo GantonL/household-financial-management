@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { router } from '@inertiajs/svelte';
+    import { page, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import { Badge } from '$components/ui/badge';
     import { Button } from '$components/ui/button';
     import { Checkbox } from '$components/ui/checkbox';
     import * as Field from '$components/ui/field';
@@ -32,6 +33,18 @@
             <Field.Label for="effects">{t('field.effects')}</Field.Label>
         </Field.Field>
         <Button type="submit" class="self-start">{t('form.save')}</Button>
+        <div class="space-y-2 border-t pt-4">
+            <div class="flex items-center gap-2">
+                <p class="text-sm font-medium">{t('rates.title')}</p>
+                <Badge variant={page.props.ratesLive ? 'soft' : 'warn'}>{t(page.props.ratesLive ? 'rates.live' : 'rates.offline')}</Badge>
+            </div>
+            <p class="text-sm text-muted-foreground">{t('rates.note')}</p>
+            <div class="flex flex-wrap gap-2">
+                {#each Object.entries(page.props.rates as Record<string, string>) as [currency, rate]}
+                    <Badge variant="outline">1 {currency} = {rate} ₪</Badge>
+                {/each}
+            </div>
+        </div>
         <div class="border-t pt-4">
             <Button
                 type="button"

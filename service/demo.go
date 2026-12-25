@@ -65,13 +65,6 @@ func (d *demo) cat(kind, name string) string {
 }
 
 func (d *demo) seed() error {
-	for currency, rate := range map[string]string{"USD": "3.72", "EUR": "4.05", "GBP": "4.78"} {
-		d.add("rates", Input{"currency": currency, "rate": rate, "as_of": d.today})
-	}
-	if d.err != nil {
-		return d.err
-	}
-
 	categories, err := store.Select(d.ctx, d.tx, "categories", "deleted_at IS NULL")
 	if err != nil {
 		return err

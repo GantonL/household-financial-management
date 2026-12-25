@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"strings"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/lang"
@@ -384,17 +383,14 @@ func forecast(v screen) (inertia.Props, error) {
 func (v screen) cell(f service.Field, r store.Record) view.Cell {
 	raw := f.Display(r[f.Column])
 	switch f.Type {
-	case service.Money, service.Rate:
+	case service.Money:
 		n := r.Int(f.Column)
-		if f.Type == service.Money {
-			currency := r.Str("currency")
-			if currency == "" {
-				currency = domain.BaseCurrency
-			}
-			money := view.Of(domain.Money{Minor: n, Currency: currency})
-			return view.Cell{Money: &money, Sort: n}
+		currency := r.Str("currency")
+		if currency == "" {
+			currency = domain.BaseCurrency
 		}
-		return view.Cell{Text: strings.TrimRight(strings.TrimRight(raw, "0"), "."), Sort: n}
+		money := view.Of(domain.Money{Minor: n, Currency: currency})
+		return view.Cell{Money: &money, Sort: n}
 	case service.Int:
 		return view.Cell{Text: raw, Sort: r.Int(f.Column)}
 	case service.Select:
@@ -461,7 +457,6 @@ var settingsTabs = []struct {
 	{"accounts", []string{"name", "kind", "currency", "opening"}},
 	{"cards", []string{"name", "member_id", "bill_day", "account_id"}},
 	{"categories", []string{"name_he", "name_en", "kind"}},
-	{"rates", []string{"currency", "rate", "as_of"}},
 }
 
 func settings(v screen) (inertia.Props, error) {

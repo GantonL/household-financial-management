@@ -91,8 +91,6 @@ func present(r service.Resource, x store.Record) map[string]any {
 			switch f.Type {
 			case service.Money:
 				v = domain.Decimal(n, 2)
-			case service.Rate:
-				v = domain.Decimal(n, 6)
 			case service.Bool:
 				v = n == 1
 			}
@@ -177,7 +175,7 @@ func list(res service.Resource) handler {
 			if !ok && name != "id" {
 				return problem(400, "bad_parameter", "sort", "unknown field")
 			}
-			numeric := name == "id" || field.Type == service.Money || field.Type == service.Rate || field.Type == service.Int || field.Type == service.Ref
+			numeric := name == "id" || field.Type == service.Money || field.Type == service.Int || field.Type == service.Ref
 			slices.SortStableFunc(items, func(x, y map[string]any) int {
 				n := strings.Compare(text(x[name]), text(y[name]))
 				if numeric {

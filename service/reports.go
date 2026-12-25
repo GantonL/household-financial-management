@@ -14,6 +14,7 @@ import (
 // Snapshot is all data needed to render any view, loaded once per request.
 type Snapshot struct {
 	Today, Month string
+	Rates        RateQuote
 	Entries      []domain.Entry
 	Records      map[string][]store.Record // by resource, including soft deleted
 }
@@ -22,7 +23,7 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 	if err := s.Materialize(ctx, s.horizon(ctx)); err != nil {
 		return nil, err
 	}
-	d := &Snapshot{Today: s.Today(ctx), Month: s.ThisMonth(ctx), Records: map[string][]store.Record{}}
+	d := &Snapshot{Today: s.Today(ctx), Month: s.ThisMonth(ctx), Rates: LiveRates(ctx), Records: map[string][]store.Record{}}
 	for _, r := range Resources {
 		if r.Table == "entries" {
 			continue
@@ -82,29 +83,12 @@ func (d *Snapshot) Label(resource string, id int64, locale string) string {
 }
 
 func (d *Snapshot) Rate(currency string, fallback int64) int64 {
-	best := ""
-	for _, r := range d.Live("rates") {
-		if r.Str("currency") == currency && r.Str("as_of") >= best {
-			best, fallback = r.Str("as_of"), r.Int("rate_micro")
-		}
-	}
-	if currency == domain.BaseCurrency {
-		return domain.RateScale
-	}
-	return fallback
+	return d.Rates.Rate(currency, fallback)
 }
 
-// Currencies are the base currency and every currency with a rate.
+// Currencies are the base currency and every currency with a live quote.
 func (d *Snapshot) Currencies() []string {
-	out := []string{domain.BaseCurrency}
-	seen := map[string]bool{}
-	for _, r := range d.Live("rates") {
-		if c := r.Str("currency"); !seen[c] {
-			seen[c] = true
-			out = append(out, c)
-		}
-	}
-	return out
+	return d.Rates.Currencies()
 }
 
 func (d *Snapshot) VariableRules() map[int64]bool {

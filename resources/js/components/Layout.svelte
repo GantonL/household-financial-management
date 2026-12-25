@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page, router } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
+    import { Badge } from '$components/ui/badge';
     import { Button } from '$components/ui/button';
     import * as Sidebar from '$components/ui/sidebar';
     import { Toaster } from '$components/ui/sonner';
@@ -71,6 +72,9 @@
             </header>
 
             <main class="mx-auto w-full max-w-4xl space-y-6 px-4 pt-6 pb-28">
+                {#if page.props.ratesLive === false}
+                    <Badge variant="warn" class="whitespace-normal" data-rates-warning>{t('warning.ratesOffline')}</Badge>
+                {/if}
                 {@render children()}
             </main>
         </div>

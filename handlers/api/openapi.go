@@ -6,7 +6,7 @@ type object = map[string]any
 
 func property(f service.Field) object {
 	switch f.Type {
-	case service.Money, service.Rate:
+	case service.Money:
 		return object{"type": "string", "description": "decimal number as a string, e.g. \"12.50\""}
 	case service.Int, service.Ref:
 		return object{"type": "integer"}

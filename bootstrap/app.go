@@ -43,10 +43,13 @@ func share(r *web.Request) (inertia.Props, error) {
 		return nil, err
 	}
 	settings, err := service.New().Settings(r)
+	quote := service.LiveRates(r)
 	return inertia.Props{
-		"effects": settings.Effects,
-		"t":       messages,
-		"lang":    locale,
-		"theme":   middleware.Preference(r, "theme", middleware.Themes),
+		"effects":   settings.Effects,
+		"t":         messages,
+		"lang":      locale,
+		"theme":     middleware.Preference(r, "theme", middleware.Themes),
+		"ratesLive": quote.Live,
+		"rates":     quote.Display(),
 	}, err
 }
