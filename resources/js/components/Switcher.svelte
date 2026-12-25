@@ -6,7 +6,7 @@
     import { t } from '$lib/i18n';
     import { inPlace } from '$lib/visit';
 
-    let { prev, label, next }: { prev: string; label: string; next: string } = $props();
+    let { prev, label, next, heading = 'h1' }: { prev: string; label: string; next: string; heading?: 'h1' | 'h2' } = $props();
 
     const arrows = $derived([
         { dir: 'prev', href: prev, Icon: ChevronLeft },
@@ -18,7 +18,8 @@
     <Button
         variant="ghost"
         size="icon"
-        href={item.href}
+        href={item.href || undefined}
+        disabled={!item.href}
         data-slide={item.dir}
         aria-label={t(`nav.${item.dir}`)}
         onclickcapture={() => (slide.direction = item.dir)}
@@ -30,6 +31,6 @@
 
 <div class="flex items-center justify-center gap-4">
     {@render arrow(arrows[0])}
-    <h1 class="min-w-44 text-center text-2xl font-bold">{label}</h1>
+    <svelte:element this={heading} class={["min-w-44 text-center font-bold", heading === 'h1' ? 'text-2xl' : 'text-lg']}>{label}</svelte:element>
     {@render arrow(arrows[1])}
 </div>

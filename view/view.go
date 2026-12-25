@@ -66,6 +66,24 @@ type Filter struct {
 	Options []Option `json:"options,omitempty"`
 }
 
+type Series struct {
+	Label  string `json:"label,omitempty"`
+	Color  string `json:"color,omitempty"` // CSS variable
+	Data   []any  `json:"data"`            // numbers, or nil for a gap
+	Fill   bool   `json:"fill,omitempty"`
+	Dashed bool   `json:"dashed,omitempty"`
+	Stack  string `json:"stack,omitempty"`
+}
+
+type Chart struct {
+	Type    string   `json:"type"`
+	Labels  []string `json:"labels"`
+	Links   []string `json:"links"`
+	Colors  []string `json:"colors,omitempty"` // of the slices of a doughnut
+	Stacked bool     `json:"stacked,omitempty"`
+	Series  []Series `json:"series"`
+}
+
 type FormField struct {
 	Name     string   `json:"name"`
 	Label    string   `json:"label"`
