@@ -78,6 +78,65 @@ func TestRecurringEditKeepsHistory(t *testing.T) {
 	}
 }
 
+func TestRecurringOccurrenceScope(t *testing.T) {
+	s, ctx := newService(t)
+	rules, _ := service.Lookup("recurring")
+	entries, _ := service.Lookup("entries")
+	rule := create(t, ctx, s, "recurring", service.Input{
+		"name": "rent", "amount": "100", "currency": "ILS", "freq": "monthly",
+		"every": "1", "start_date": "2026-10-01",
+	})
+	amountOf := func(month string) int64 {
+		d, err := s.Snapshot(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range d.Entries {
+			if e.Rule == rule && domain.MonthOf(e.Date) == month {
+				return e.Minor
+			}
+		}
+		t.Fatalf("no entry in %s", month)
+		return 0
+	}
+	current, err := s.List(ctx, entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var target int64
+	for _, e := range current {
+		if e.Str("date") == "2026-12-01" {
+			target = e.Int("id")
+		}
+	}
+	if target == 0 {
+		t.Fatal("no current occurrence")
+	}
+
+	// Default: only this event changes.
+	if err := s.Update(ctx, entries, target, service.Input{"amount": "200"},
+		service.Options{From: "2026-12-01"}); err != nil {
+		t.Fatal(err)
+	}
+	if amountOf("2026-12") != 20000 || amountOf("2027-01") != 10000 {
+		t.Fatal("default update should only affect this occurrence")
+	}
+
+	// Checked: this and all future events change; past history stays.
+	if err := s.Update(ctx, entries, target, service.Input{"amount": "300"},
+		service.Options{From: "2026-12-01", ApplyFuture: true}); err != nil {
+		t.Fatal(err)
+	}
+	for month, want := range map[string]int64{"2026-10": 10000, "2026-11": 10000, "2026-12": 30000, "2027-01": 30000, "2027-02": 30000} {
+		if got := amountOf(month); got != want {
+			t.Errorf("%s: %d, want %d", month, got, want)
+		}
+	}
+	if r, err := s.Get(ctx, rules, rule); err != nil || r.Int("amount_minor") != 30000 {
+		t.Fatalf("rule amount: %v, %v", r, err)
+	}
+}
+
 func TestDeletedOccurrenceStaysDeleted(t *testing.T) {
 	s, ctx := newService(t)
 	create(t, ctx, s, "recurring", service.Input{"name": "gym", "amount": "10", "currency": "ILS", "start_date": "2026-12-01"})

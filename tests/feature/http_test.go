@@ -1,6 +1,8 @@
 package feature_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -77,6 +79,35 @@ func TestHTTP(t *testing.T) {
 		if res.Status != tc.status || !strings.Contains(res.Body, tc.want) {
 			t.Errorf("%s %s: status %d, body %.600s", tc.method, tc.target, res.Status, res.Body)
 		}
+	}
+}
+
+func TestRecurringScopeHTTP(t *testing.T) {
+	stubRates(t, usdPerILS(3.5))
+	client := tests.New(t)
+	const js = "application/json"
+	do := func(method, path, body string, status int) string {
+		req := httptest.NewRequest(method, base+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", js)
+		res := client.WithoutRedirects().Do(req)
+		if res.Status != status {
+			t.Fatalf("%s %s: status %d, body %.600s", method, path, res.Status, res.Body)
+		}
+		return res.Body
+	}
+	do("POST", "/form/recurring", `{"kind":"expense","name":"rent","amount":"100","currency":"ILS","freq":"monthly","every":"1","start_date":"2026-10-01"}`, 302)
+	var list struct{ Items []map[string]any }
+	if err := json.Unmarshal([]byte(do("GET", "/api/v1/entries?date_from=2026-12-01&date_to=2026-12-01", "", 200)), &list); err != nil || len(list.Items) != 1 {
+		t.Fatalf("current occurrence: %v, %v", list.Items, err)
+	}
+	id := fmt.Sprint(list.Items[0]["id"])
+	if form := do("GET", "/form/entries?id="+id, "", 200); !strings.Contains(form, `"name":"apply_future"`) {
+		t.Fatal("recurring entry form has no scope checkbox")
+	}
+	do("PUT", "/form/entries/"+id, `{"amount":"200","from":"2026-12-01"}`, 302)
+	do("PUT", "/form/entries/"+id, `{"amount":"300","from":"2026-12-01","apply_future":"1"}`, 302)
+	if err := json.Unmarshal([]byte(do("GET", "/api/v1/entries?date_from=2027-01-01&date_to=2027-01-01", "", 200)), &list); err != nil || len(list.Items) != 1 || list.Items[0]["amount"] != "300.00" {
+		t.Fatalf("future occurrence: %v, %v", list.Items, err)
 	}
 }
 

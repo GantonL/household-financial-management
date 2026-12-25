@@ -30,6 +30,5 @@ export type Form = {
     fields: FormField[];
     tabs?: Option[];
     active: string;
-    series?: string;
     note?: string;
 };

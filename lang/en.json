@@ -117,7 +117,6 @@
   "action.confirm": "Confirm",
   "action.actions": "Actions",
   "action.markDone": "Mark as happened",
-  "action.editSeries": "Edit whole series",
   "confirm.title": "Are you sure?",
   "confirm.delete": "This will be removed. For recurring items, history is kept and future ones are removed.",
   "confirm.edit": "Save these changes?",
@@ -165,5 +164,7 @@
   "rates.note": "Fetched automatically in real time. Confirmed past entries keep the rate from when they happened.",
   "rates.live": "Live",
   "rates.offline": "Offline",
-  "warning.ratesOffline": "Live exchange rates are unavailable — showing the last known rates (or 1:1)."
+  "warning.ratesOffline": "Live exchange rates are unavailable — showing the last known rates (or 1:1).",
+  "field.applyFuture": "Apply to all future events",
+  "note.entryScope": "By default only this event changes. Check the box to change this and all future events."
 }

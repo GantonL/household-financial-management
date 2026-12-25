@@ -83,11 +83,6 @@
                     {/each}
                     {#if form.note}<p class="rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{form.note}</p>{/if}
                     <Dialog.Footer class="flex-row flex-wrap justify-end">
-                        {#if form.series}
-                            <Button variant="ghost" class="sm:me-auto" onclick={() => openForm(form!.series!)}>
-                                {t('action.editSeries')}
-                            </Button>
-                        {/if}
                         <Button variant="ghost" data-cancel onclick={close}>{t('form.cancel')}</Button>
                         <Button type="submit" disabled={busy}>{t('form.save')}</Button>
                     </Dialog.Footer>

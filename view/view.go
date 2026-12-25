@@ -86,7 +86,6 @@ type Form struct {
 	Fields []FormField       `json:"fields"`
 	Tabs   []Option          `json:"tabs,omitempty"` // value is the form URL
 	Active string            `json:"active"`
-	Series string            `json:"series,omitempty"` // the recurring rule behind an entry
 	Note   string            `json:"note,omitempty"`
 }
 

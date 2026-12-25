@@ -41,11 +41,12 @@ func Fail(r *web.Request, err error) *web.Response {
 	return web.Fail(err)
 }
 
-// input reads the submitted values of a resource's fields as text.
-func input(r *web.Request, res service.Resource) (service.Input, string, error) {
+// input reads the submitted values of a resource's fields as text, along with
+// the scope options that control recurring changes.
+func input(r *web.Request, res service.Resource) (service.Input, service.Options, error) {
 	body, err := r.JSON[map[string]json.RawMessage]()
 	if err != nil {
-		return nil, "", err
+		return nil, service.Options{}, err
 	}
 	in := service.Input{}
 	for _, f := range res.Fields {
@@ -53,7 +54,11 @@ func input(r *web.Request, res service.Resource) (service.Input, string, error) 
 			in[f.Name] = service.InputText(raw)
 		}
 	}
-	return in, service.InputText(body["from"]), nil
+	o := service.Options{
+		From:        service.InputText(body["from"]),
+		ApplyFuture: service.InputText(body["apply_future"]) == "1",
+	}
+	return in, o, nil
 }
 
 // done flashes a toast, optionally with a way to undo, and reloads the page.
@@ -87,11 +92,11 @@ func Update(r *web.Request) *web.Response {
 	if !ok {
 		return web.Abort(404)
 	}
-	in, from, err := input(r, res)
+	in, o, err := input(r, res)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := svc.Update(r, res, id, in, service.Options{From: from}); err != nil {
+	if err := svc.Update(r, res, id, in, o); err != nil {
 		return Fail(r, err)
 	}
 	return done(r, "saved", "")
@@ -227,13 +232,20 @@ func build(r *web.Request, d *service.Snapshot, res service.Resource, id int64, 
 	}
 	switch res.Name {
 	case "entries":
-		if rule := record.Int("rule_id"); rule != 0 {
-			f.Series = view.URL("/form/recurring", nil, "id", strconv.FormatInt(rule, 10), "from", record.Str("occurrence"))
+		if id != 0 && record.Int("rule_id") != 0 {
+			f.Note = lang.Get(r, "note.entryScope")
+			f.Hidden["from"] = record.Str("occurrence")
+			f.Fields = append(f.Fields, view.FormField{
+				Name: "apply_future", Label: lang.Get(r, "field.applyFuture"), Type: "checkbox",
+			})
 		}
 	case "recurring":
 		f.Note = lang.Get(r, "note.recurring")
 		if from != "" {
 			f.Hidden["from"] = from
+			f.Fields = append(f.Fields, view.FormField{
+				Name: "apply_future", Label: lang.Get(r, "field.applyFuture"), Type: "checkbox",
+			})
 		}
 	case "card-bills":
 		f.Note = lang.Get(r, "note.cards")

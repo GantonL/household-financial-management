@@ -71,6 +71,10 @@ type Input map[string]string
 type Options struct {
 	// From is the first date a recurring change applies to; earlier history is kept.
 	From string
+	// ApplyFuture also updates the recurring rule behind an edited entry.
+	ApplyFuture bool
+	// ExceptEntry keeps this entry when a recurring edit drops future occurrences.
+	ExceptEntry int64
 	// IdempotencyKey makes repeated creates return the first record.
 	IdempotencyKey string
 }
@@ -234,6 +238,11 @@ func (s *Service) prepare(ctx context.Context, tx store.Querier, r Resource, id 
 			next["confirmed"] = int64(1)
 		}
 		s.setRate(ctx, current, next)
+		if o.ApplyFuture && id != 0 && current.Int("rule_id") != 0 && o.From != "" {
+			if err := s.applyToFuture(ctx, tx, current, in, o); err != nil {
+				return err
+			}
+		}
 		return nil
 	case "card-bills":
 		card, err := store.Get(ctx, tx, "cards", next.Int("card_id"))
@@ -270,7 +279,7 @@ func (s *Service) prepare(ctx context.Context, tx store.Querier, r Resource, id 
 					}
 				}
 			}
-			return s.cut(ctx, tx, current, from)
+			return s.cut(ctx, tx, current, from, o.ExceptEntry)
 		}
 	}
 	return nil
@@ -285,8 +294,29 @@ func (s *Service) setRate(ctx context.Context, current, next store.Record) {
 	next["rate_micro"] = LiveRates(ctx).Rate(next.Str("currency"), int64(domain.RateScale))
 }
 
+// applyToFuture updates the recurring rule behind an edited entry so that this
+// occurrence and all unconfirmed future ones follow the new values.
+func (s *Service) applyToFuture(ctx context.Context, tx store.Querier, entry store.Record, in Input, o Options) error {
+	rule, err := store.Get(ctx, tx, "rules", entry.Int("rule_id"))
+	if err != nil {
+		return err
+	}
+	res, _ := Lookup("recurring")
+	ruleIn := Input{}
+	for _, f := range res.Fields {
+		if v, ok := in[f.Name]; ok && f.Name != "start_date" && f.Name != "end_date" {
+			ruleIn[f.Name] = v
+		}
+	}
+	if len(ruleIn) == 0 {
+		return nil
+	}
+	var id int64
+	return s.saveIn(ctx, tx, res, rule.Int("id"), ruleIn, Options{From: o.From, ExceptEntry: entry.Int("id")}, &id)
+}
+
 // cut records a rule's history before from and drops its unconfirmed future.
-func (s *Service) cut(ctx context.Context, tx store.Querier, rule store.Record, from string) error {
+func (s *Service) cut(ctx context.Context, tx store.Querier, rule store.Record, from string, exceptID int64) error {
 	day, err := time.Parse(domain.DateLayout, from)
 	if err != nil {
 		return &Invalid{"from", "error.date"}
@@ -294,7 +324,9 @@ func (s *Service) cut(ctx context.Context, tx store.Querier, rule store.Record, 
 	if err := s.materializeRule(ctx, tx, rule, day.AddDate(0, 0, -1).Format(domain.DateLayout)); err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "DELETE FROM entries WHERE rule_id = ? AND occurrence >= ? AND confirmed = 0 AND deleted_at IS NULL", rule.Int("id"), from)
+	_, err = tx.ExecContext(ctx,
+		"DELETE FROM entries WHERE rule_id = ? AND occurrence >= ? AND confirmed = 0 AND deleted_at IS NULL AND id != ?",
+		rule.Int("id"), from, exceptID)
 	return err
 }
 
@@ -312,7 +344,7 @@ func (s *Service) Delete(ctx context.Context, r Resource, id int64, o Options) e
 			if o.From == "" {
 				o.From = s.Today(ctx)
 			}
-			if err := s.cut(ctx, tx, rule, o.From); err != nil {
+			if err := s.cut(ctx, tx, rule, o.From, 0); err != nil {
 				return err
 			}
 		}
