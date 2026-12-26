@@ -1,21 +1,17 @@
 package feature_test
 
 import (
-	"archive/zip"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"app/domain"
 	"app/service"
 	"app/tests"
-	"app/xlsx"
 )
 
 // stubPrices quotes every symbol at price in currency, or fails when price is 0.
@@ -104,85 +100,6 @@ func TestGoalFollowsCashFlowUnlessSet(t *testing.T) {
 	}
 	if g := goal(); g.Target() != 750_000_000 || g.ReturnBP != 0 || g.MonthlySaving != 20_000 {
 		t.Fatalf("saved goal: %+v", g)
-	}
-}
-
-// workbook writes a minimal .xlsx whose sheets hold the given cells.
-func workbook(t *testing.T, sheets map[string]map[string]string) string {
-	t.Helper()
-	file := filepath.Join(t.TempDir(), "book.xlsx")
-	f, err := os.Create(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	z := zip.NewWriter(f)
-	write := func(name, content string) {
-		w, err := z.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = w.Write([]byte(content))
-	}
-	var list, rels, shared []string
-	n := 0
-	for name, cells := range sheets {
-		n++
-		list = append(list, fmt.Sprintf(`<sheet name="%s" r:id="r%d"/>`, name, n))
-		rels = append(rels, fmt.Sprintf(`<Relationship Id="r%d" Target="worksheets/s%d.xml"/>`, n, n))
-		var out []string
-		for ref, v := range cells {
-			if strings.Trim(v, "0123456789.") == "" {
-				out = append(out, fmt.Sprintf(`<c r="%s"><v>%s</v></c>`, ref, v))
-				continue
-			}
-			out = append(out, fmt.Sprintf(`<c r="%s" t="s"><v>%d</v></c>`, ref, len(shared)))
-			shared = append(shared, "<si><t>"+v+"</t></si>")
-		}
-		write(fmt.Sprintf("xl/worksheets/s%d.xml", n), "<worksheet><sheetData><row>"+strings.Join(out, "")+"</row></sheetData></worksheet>")
-	}
-	write("xl/workbook.xml", `<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>`+strings.Join(list, "")+`</sheets></workbook>`)
-	write("xl/_rels/workbook.xml.rels", "<Relationships>"+strings.Join(rels, "")+"</Relationships>")
-	write("xl/sharedStrings.xml", "<sst>"+strings.Join(shared, "")+"</sst>")
-	if err := z.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return file
-}
-
-func TestImportNetworth(t *testing.T) {
-	s, ctx := newService(t)
-	stubPrices(t, 10, "USD")
-	// 46327 is 2026-11-01 and 46357 is 2026-12-01; 46388 is in the future.
-	sheets, err := xlsx.Open(workbook(t, map[string]map[string]string{
-		"1. dashboard": {"M18": "20000"},
-		"2. balance": {
-			"D2": "46327", "E2": "46357", "F2": "46388", "D36": "1", "E36": "1", "F36": "1",
-			"B4": "bank", "C4": "מזומן", "D4": "100.5", "E4": "200",
-			"B5": "תיק (IB)", "C5": "מניות", "E5": "500",
-			"B6": "קרן השתלמות", "C6": "מניות", "E6": "50",
-			"B7": "איתריום 0.5", "C7": "קריפטו", "E7": "7",
-		},
-		"3. holdings": {"B5": "LON:CSPX", "C5": "S&amp;P", "F5": "2", "G5": "5", "B6": "5136544", "F6": "10", "B7": "ETHILS", "F7": "0.5", "G7": "7000"},
-		"5. children": {"B1": "fund", "A2": "46357", "B2": "900"},
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	result, err := s.ImportNetworth(ctx, sheets)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Assets != 5 || result.Values != 6 || result.Holdings != 2 || len(result.Skipped) != 1 {
-		t.Fatalf("imported %+v", result)
-	}
-	p, now := portfolio(t, ctx, s)
-	// 200 bank + 2×$10×3.5 broker + 50 locked + 0.5×$10×3.5 ether; the fund is set aside.
-	if now.Total != 33_750 || now.Liquid != 28_750 {
-		t.Fatalf("total %d liquid %d: %+v", now.Total, now.Liquid, p.Assets)
-	}
-	if _, err := s.ImportNetworth(ctx, sheets); !errors.Is(err, service.ErrNetworthExists) {
-		t.Fatalf("second import: %v", err)
 	}
 }
 

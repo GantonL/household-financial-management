@@ -22,13 +22,6 @@ Local only: there is no login, so the server refuses non-loopback access.
 
 Assets and debts get a value per month; investments with a symbol are priced live (Yahoo Finance; only symbols are sent). The overview tracks progress to financial freedom.
 
-To load the tracking spreadsheet into an empty net worth (add members first, so assets are matched to them):
-
-```sh
-go run . networth:import 'path/to/sheet.xlsx'
-```
-
-Add uninvested broker cash as an investment without a symbol, with price 1.
 
 ## API
 
