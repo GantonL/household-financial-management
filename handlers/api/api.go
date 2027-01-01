@@ -29,7 +29,12 @@ func Routes(route *routing.Router) {
 	route.Get("/v1/openapi.json", func(*web.Request) *web.Response { return reply(200, openAPI()) })
 	route.Get("/v1/reports/month", month)
 	route.Get("/v1/reports/year", year)
+	route.Get("/v1/reports/spending", spending)
 	route.Get("/v1/forecast", forecast)
+	route.Get("/v1/summary", summary)
+	route.Get("/v1/networth", networth)
+	route.Get("/v1/projection", projection)
+	route.Post("/v1/projection", projection)
 	for _, r := range service.Resources {
 		base := "/v1/" + r.Name
 		route.Get(base, list(r))
@@ -89,8 +94,8 @@ func present(r service.Resource, x store.Record) map[string]any {
 		v := x[f.Column]
 		if n, ok := v.(int64); ok {
 			switch f.Type {
-			case service.Money:
-				v = domain.Decimal(n, 2)
+			case service.Money, service.Decimal:
+				v = f.Display(n)
 			case service.Bool:
 				v = n == 1
 			}
@@ -175,7 +180,7 @@ func list(res service.Resource) handler {
 			if !ok && name != "id" {
 				return problem(400, "bad_parameter", "sort", "unknown field")
 			}
-			numeric := name == "id" || field.Type == service.Money || field.Type == service.Int || field.Type == service.Ref
+			numeric := name == "id" || field.Type == service.Money || field.Type == service.Decimal || field.Type == service.Int || field.Type == service.Ref
 			slices.SortStableFunc(items, func(x, y map[string]any) int {
 				n := strings.Compare(text(x[name]), text(y[name]))
 				if numeric {

@@ -14,6 +14,7 @@ const (
 	Ref      Type = "ref"
 	Bool     Type = "bool"
 	Currency Type = "currency"
+	Decimal  Type = "decimal" // a fixed point number with Places decimals
 )
 
 type Field struct {
@@ -24,6 +25,9 @@ type Field struct {
 	Options  []string // for Select
 	Ref      string   // resource name for Ref
 	Min, Max int64    // for Int
+	Places   int      // for Money and Decimal
+	Zero     bool     // a number may be zero
+	Signed   bool     // a number may be negative
 	Default  string
 	ShowFor  string // space separated kinds; empty means always
 }
@@ -58,7 +62,26 @@ func ref(name, resource string) Field {
 	return Field{Name: name, Column: name, Type: Ref, Ref: resource}
 }
 
-func money(name, column string) Field { return Field{Name: name, Column: column, Type: Money} }
+func money(name, column string) Field {
+	return Field{Name: name, Column: column, Type: Money, Places: 2}
+}
+
+func decimal(name, column string, places int) Field {
+	return Field{Name: name, Column: column, Type: Decimal, Places: places}
+}
+
+func flag(name string) Field {
+	f := field(name, Bool)
+	f.Default = "1"
+	return f
+}
+
+// opening balances may be zero or negative.
+func opening() Field {
+	f := money("opening", "opening_minor")
+	f.Zero, f.Signed, f.Default = true, true, "0"
+	return f
+}
 
 func flow() []Field {
 	return []Field{
@@ -101,7 +124,7 @@ var Resources = []Resource{
 		required(field("name", Text)),
 		choice("kind", "bank", "cash", "savings"),
 		required(field("currency", Currency)),
-		money("opening", "opening_minor"),
+		opening(),
 	}},
 	{Name: "cards", Table: "cards", Fields: []Field{
 		required(field("name", Text)),
@@ -113,6 +136,23 @@ var Resources = []Resource{
 		choice("kind", domain.Expense, domain.Income),
 		required(field("name_he", Text)),
 		required(field("name_en", Text)),
+	}},
+	{Name: "assets", Table: "assets", Fields: []Field{
+		required(field("name", Text)),
+		choice("category", domain.Categories...),
+		ref("member_id", "members"),
+		required(field("currency", Currency)),
+		flag("liquid"),
+		flag("included"),
+	}},
+	{Name: "holdings", Table: "holdings", Fields: []Field{
+		required(ref("asset_id", "assets")),
+		required(field("name", Text)),
+		field("symbol", Text),
+		required(field("currency", Currency)),
+		required(decimal("quantity", "quantity_e8", 8)),
+		decimal("cost", "cost_micro", 6),
+		decimal("price", "price_micro", 6),
 	}},
 }
 

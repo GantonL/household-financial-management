@@ -14,9 +14,17 @@ type Money struct {
 	Minor  int64  `json:"minor"`
 	Text   string `json:"text"`
 	Symbol string `json:"symbol"`
+	Plain  bool   `json:"plain,omitempty"` // a worth, not money moving in or out
 }
 
-func Of(m domain.Money) Money { return Money{m.Minor, m.String(), m.Symbol()} }
+func Of(m domain.Money) Money { return Money{Minor: m.Minor, Text: m.String(), Symbol: m.Symbol()} }
+
+// Worth is a base currency amount shown without a sign of direction.
+func Worth(minor int64) Money {
+	m := ILS(minor)
+	m.Plain = true
+	return m
+}
 
 // ILS is an amount in the base currency.
 func ILS(minor int64) Money { return Of(domain.Money{Minor: minor, Currency: domain.BaseCurrency}) }
@@ -64,6 +72,24 @@ type Filter struct {
 	Label   string   `json:"label"`
 	Value   string   `json:"value"`
 	Options []Option `json:"options,omitempty"`
+}
+
+type Series struct {
+	Label  string `json:"label,omitempty"`
+	Color  string `json:"color,omitempty"` // CSS variable
+	Data   []any  `json:"data"`            // numbers, or nil for a gap
+	Fill   bool   `json:"fill,omitempty"`
+	Dashed bool   `json:"dashed,omitempty"`
+	Stack  string `json:"stack,omitempty"`
+}
+
+type Chart struct {
+	Type    string   `json:"type"`
+	Labels  []string `json:"labels"`
+	Links   []string `json:"links"`
+	Colors  []string `json:"colors,omitempty"` // of the slices of a doughnut
+	Stacked bool     `json:"stacked,omitempty"`
+	Series  []Series `json:"series"`
 }
 
 type FormField struct {

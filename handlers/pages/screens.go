@@ -158,37 +158,37 @@ func (v screen) bills(month string) []Bill {
 }
 
 // history builds the income/expense bar chart; each bar links to its month.
-func (v screen) history(entries []domain.Entry, months []string, path string) map[string]any {
+func (v screen) history(entries []domain.Entry, months []string, path string) view.Chart {
 	var labels, links []string
-	var in, out []float64
+	var in, out []any
 	for _, m := range months {
 		t := domain.MonthTotals(entries, m)
 		labels = append(labels, v.monthName(m))
 		links = append(links, view.URL(path, nil, "month", m, "member", query(v).Get("member")))
-		in = append(in, float64(t.Income)/100)
-		out = append(out, float64(t.Expense)/100)
+		in = append(in, shekels(t.Income))
+		out = append(out, shekels(t.Expense))
 	}
-	return map[string]any{
-		"type": "bar", "labels": labels, "links": links, "rtlAxis": true,
-		"series": []map[string]any{
-			{"label": v.t("stat.income"), "color": "--color-primary-strong", "data": in},
-			{"label": v.t("stat.expense"), "color": "--color-chart-expense", "data": out},
+	return view.Chart{
+		Type: "bar", Labels: labels, Links: links,
+		Series: []view.Series{
+			{Label: v.t("stat.income"), Color: "--color-primary-strong", Data: in},
+			{Label: v.t("stat.expense"), Color: "--color-chart-expense", Data: out},
 		},
 	}
 }
 
 // doughnut charts expenses by category, or returns nil when there are none.
-func (v screen) doughnut(sums map[int64]int64, link func(category int64) string) any {
+func (v screen) doughnut(sums map[int64]int64, link func(category int64) string) *view.Chart {
 	categories := make([]int64, 0, len(sums))
 	for c := range sums {
 		categories = append(categories, c)
 	}
 	slices.SortFunc(categories, func(a, b int64) int { return view.Compare(sums[b], sums[a]) })
 	var labels, links []string
-	var data []float64
+	var data []any
 	for _, c := range categories {
 		labels = append(labels, v.categoryName(c))
-		data = append(data, float64(sums[c])/100)
+		data = append(data, shekels(sums[c]))
 		if link != nil {
 			links = append(links, link(c))
 		}
@@ -196,7 +196,7 @@ func (v screen) doughnut(sums map[int64]int64, link func(category int64) string)
 	if len(data) == 0 {
 		return nil
 	}
-	return map[string]any{"type": "doughnut", "labels": labels, "links": links, "series": []map[string]any{{"data": data}}}
+	return &view.Chart{Type: "doughnut", Labels: labels, Links: links, Series: []view.Series{{Data: data}}}
 }
 
 func month(v screen) (inertia.Props, error) {
@@ -391,7 +391,7 @@ func (v screen) cell(f service.Field, r store.Record) view.Cell {
 		}
 		money := view.Of(domain.Money{Minor: n, Currency: currency})
 		return view.Cell{Money: &money, Sort: n}
-	case service.Int:
+	case service.Int, service.Decimal:
 		return view.Cell{Text: raw, Sort: r.Int(f.Column)}
 	case service.Select:
 		raw = v.t("option." + raw)

@@ -6,7 +6,7 @@ type object = map[string]any
 
 func property(f service.Field) object {
 	switch f.Type {
-	case service.Money:
+	case service.Money, service.Decimal:
 		return object{"type": "string", "description": "decimal number as a string, e.g. \"12.50\""}
 	case service.Int, service.Ref:
 		return object{"type": "integer"}
@@ -35,8 +35,37 @@ func openAPI() object {
 			param("month", "query", "YYYY-MM"), param("member_id", "query", "0 is the household"))},
 		prefix + "reports/year": object{"get": op("Monthly breakdown and averages; *_minor values are agorot",
 			param("year", "query", "YYYY"), param("member_id", "query", "0 is the household"))},
+		prefix + "reports/spending": object{"get": op("Actual income and expense grouped by category and name, decimal ILS strings",
+			param("from", "query", "YYYY-MM, defaults to 12 months ago"), param("to", "query", "YYYY-MM, defaults to last month"), param("lang", "query", "he or en"))},
 		prefix + "forecast": object{"get": op("Next month prediction; *_minor values are agorot", param("lang", "query", "he or en"))},
+		prefix + "summary": object{"get": op("Current balances, averages, cards, members, net worth and goal, decimal ILS strings",
+			param("lang", "query", "he or en"))},
+		prefix + "networth": object{"get": op("Latest assets, liquid worth and financial independence goal, decimal ILS strings")},
+		prefix + "projection": object{
+			"get": op("Multi-month projection with low/expected/high balances, read-only, decimal ILS strings",
+				param("from", "query", "YYYY-MM, defaults to next month"), param("until", "query", "YYYY-MM, defaults to 12 months"),
+				param("history", "query", "completed months used for estimates"), param("lang", "query", "he or en")),
+			"post": op("Same as GET, plus a hypothetical scenario; saves nothing",
+				param("lang", "query", "he or en")),
+		},
 	}
+	paths[prefix+"projection"].(object)["post"].(object)["requestBody"] = object{"required": false, "content": object{"application/json": object{"schema": object{
+		"type": "object", "properties": object{
+			"from":    object{"type": "string", "description": "YYYY-MM"},
+			"until":   object{"type": "string", "description": "YYYY-MM"},
+			"history": object{"type": "integer"},
+			"scenario": object{"type": "array", "items": object{
+				"type": "object", "properties": object{
+					"month":  object{"type": "string", "description": "YYYY-MM"},
+					"name":   object{"type": "string"},
+					"kind":   object{"type": "string", "enum": []string{"income", "expense", "transfer"}},
+					"amount": object{"type": "string", "description": "positive decimal ILS"},
+					"low":    object{"type": "string", "description": "optional low estimate"},
+					"high":   object{"type": "string", "description": "optional high estimate"},
+				}, "required": []string{"month", "name", "kind", "amount"},
+			}},
+		},
+	}}}}
 	for _, r := range service.Resources {
 		properties, required := object{}, []string{}
 		filters := []object{

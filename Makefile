@@ -28,3 +28,9 @@ browser: build
 backup:
 	mkdir -p data/backups
 	sqlite3 data/household.db ".backup 'data/backups/$$(date +%Y%m%d-%H%M%S).db'"
+
+install-skill:
+	mkdir -p ~/.claude/skills ~/.agents/skills ~/.config/opencode/skill
+	ln -sfn "$(CURDIR)/skills/household-finance" ~/.claude/skills/household-finance
+	ln -sfn "$(CURDIR)/skills/household-finance" ~/.agents/skills/household-finance
+	ln -sfn "$(CURDIR)/skills/household-finance" ~/.config/opencode/skill/household-finance
