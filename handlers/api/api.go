@@ -29,7 +29,12 @@ func Routes(route *routing.Router) {
 	route.Get("/v1/openapi.json", func(*web.Request) *web.Response { return reply(200, openAPI()) })
 	route.Get("/v1/reports/month", month)
 	route.Get("/v1/reports/year", year)
+	route.Get("/v1/reports/spending", spending)
 	route.Get("/v1/forecast", forecast)
+	route.Get("/v1/summary", summary)
+	route.Get("/v1/networth", networth)
+	route.Get("/v1/projection", projection)
+	route.Post("/v1/projection", projection)
 	for _, r := range service.Resources {
 		base := "/v1/" + r.Name
 		route.Get(base, list(r))
